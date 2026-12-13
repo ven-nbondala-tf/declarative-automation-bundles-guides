@@ -1,6 +1,8 @@
 # Authentication
 
-One setup per auth type. CLI version tested: v1.31.0.
+Tested on Databricks on AWS, CLI 1.31.0.
+
+One setup per auth type.
 
 | Type | Folder | Status |
 |---|---|---|
@@ -17,3 +19,8 @@ One setup per auth type. CLI version tested: v1.31.0.
 
 ## Trap: BUNDLE_VAR_* overrides bundle defaults
 `BUNDLE_VAR_<name>` in your shell replaces a variable's default silently. Check with `env | grep '^BUNDLE_VAR_'` and unset what you did not mean to set. Details in [variables and targets](../core/variables-and-targets.md).
+
+## Cloud-specific auth types
+This guide uses types that are not tied to one cloud. The Databricks docs list further types per cloud, which this guide does not cover:
+- Azure only: Azure managed service identity, Microsoft Entra ID service principal, Azure CLI and Microsoft Entra ID user authorization ([Azure Databricks authentication](https://learn.microsoft.com/en-us/azure/databricks/dev-tools/auth/)).
+- Google Cloud only: Google Cloud Platform credentials and Google Cloud Platform ID authorization ([Databricks on Google Cloud authentication](https://docs.databricks.com/gcp/en/dev-tools/auth/)).

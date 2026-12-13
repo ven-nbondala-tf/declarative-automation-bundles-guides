@@ -118,7 +118,7 @@ def resource_node(w, key):
 
 
 def clean(s):
-    return s.replace("\u2013", "-").replace("\u2014", "-")
+    return s.replace("\u2013", "-").replace("\u2014", "-").replace("/aws/en/", "/").replace("/aws/", "/")
 
 
 def table(rows, tested, version):

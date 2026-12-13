@@ -18,6 +18,12 @@ resources:
       file_path: ./src/overview.lvdash.json
       warehouse_id: ${var.warehouse_id}
 
+# Keep documentation and test notes out of the workspace upload. They are not needed to run the bundle.
+sync:
+  exclude:
+    - README.md
+    - tested-fields.txt
+
 targets:
   dev:
     mode: development

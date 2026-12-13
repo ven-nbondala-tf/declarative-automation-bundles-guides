@@ -1,10 +1,12 @@
 # Authentication: workload identity federation (GitHub Actions)
 
-Use this when the workflow should hold no Databricks secret. GitHub issues a short-lived token and Databricks exchanges it for an OAuth token ([GitHub Actions federation](https://docs.databricks.com/aws/en/dev-tools/auth/provider-github)). Status: not yet tested in this repo.
+Tested on Databricks on AWS, CLI 1.31.0.
 
-Status labels: the [GitHub Actions page](https://docs.databricks.com/aws/en/dev-tools/ci-cd/github) says "This feature is in Public Preview." The [general authentication page](https://docs.databricks.com/aws/en/dev-tools/auth/) lists OAuth token federation as "Recommended" and shows no status label.
+Use this when the workflow should hold no Databricks secret. GitHub issues a short-lived token and Databricks exchanges it for an OAuth token ([GitHub Actions federation](https://docs.databricks.com/dev-tools/auth/provider-github)). Status: not yet tested in this repo.
 
-CLI version tested: v1.31.0.
+Status labels: the [GitHub Actions page](https://docs.databricks.com/dev-tools/ci-cd/github) says "This feature is in Public Preview." The [general authentication page](https://docs.databricks.com/dev-tools/auth/) lists OAuth token federation as "Recommended" and shows no status label.
+
+
 
 ## Steps
 1. Create a service principal and note its numeric ID and client ID. Why: the federation policy attaches to it.

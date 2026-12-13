@@ -1,6 +1,8 @@
 # Configuration: every top-level key
 
-CLI version tested: v1.31.0. Keys come from `databricks bundle schema`. Explanations link to the [bundle configuration page](https://docs.databricks.com/aws/en/dev-tools/bundles/settings).
+Tested on Databricks on AWS, CLI 1.31.0.
+
+ Keys come from `databricks bundle schema`. Explanations link to the [bundle configuration page](https://docs.databricks.com/dev-tools/bundles/settings).
 
 - `bundle`: name, target defaults, Git settings. `bundle.name` is required in practice (tested).
 - `include`: other YAML files to merge.

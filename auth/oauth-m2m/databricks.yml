@@ -16,6 +16,12 @@ resources:
           notebook_task:
             notebook_path: ./src/hello.py
 
+# Keep documentation and test notes out of the workspace upload. They are not needed to run the bundle.
+sync:
+  exclude:
+    - README.md
+    - .env.example
+
 targets:
   dev:
     mode: development

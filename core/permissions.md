@@ -1,6 +1,8 @@
 # Permissions
 
-CLI version tested: v1.31.0. Source: [bundle permissions](https://docs.databricks.com/aws/en/dev-tools/bundles/permissions) (last updated Nov 17, 2026 on the page).
+Tested on Databricks on AWS, CLI 1.31.0.
+
+ Source: [bundle permissions](https://docs.databricks.com/dev-tools/bundles/permissions) (last updated Nov 17, 2026 on the page).
 
 ## Status of the tests
 The four checks below need groups created through the **account** SCIM endpoint. The login available for this guide is a workspace U2M profile. `databricks account groups list` returned `Error: Not Found` with it, so account groups could not be created. No permission test was run. Everything below is from the docs and is marked **not tested**.

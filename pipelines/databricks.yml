@@ -24,6 +24,12 @@ resources:
         - file:
             path: ./src/numbers.sql
 
+# Keep documentation and test notes out of the workspace upload. They are not needed to run the bundle.
+sync:
+  exclude:
+    - README.md
+    - tested-fields.txt
+
 targets:
   dev:
     mode: development

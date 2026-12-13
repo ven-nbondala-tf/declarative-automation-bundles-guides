@@ -1,6 +1,8 @@
 # Dashboards: Declarative Automation Bundles
 
-Part of the Declarative Automation Bundles guides (formerly Databricks Asset Bundles). CLI version tested: v1.31.0. Workspace: Databricks on AWS, serverless compute. Status labels: the [resources page](https://docs.databricks.com/aws/en/dev-tools/bundles/resources) marks individual fields, for example "(Public Preview)" or "(Beta)" in a field description, and the generated table below carries those words from the schema. This guide does not add labels the page does not give.
+Tested on Databricks on AWS, CLI 1.31.0.
+
+Part of the Declarative Automation Bundles guides (formerly Databricks Asset Bundles). Status labels: the [resources page](https://docs.databricks.com/dev-tools/bundles/resources) marks individual fields, for example "(Public Preview)" or "(Beta)" in a field description, and the generated table below carries those words from the schema. This guide does not add labels the page does not give.
 
 ## What it deploys
 One AI/BI dashboard with a dataset and a table widget, created from a `.lvdash.json` file and bound to the serverless starter warehouse.
@@ -15,7 +17,7 @@ One AI/BI dashboard with a dataset and a table widget, created from a `.lvdash.j
 - `tested-fields.txt`: field paths tested on this CLI.
 
 ## databricks.yml explained
-Open `databricks.yml` next to this text. `bundle.name` identifies the bundle in the workspace. `variables.suffix` makes the deployed name unique, so repeated tests never collide. The resource block under `resources.dashboards` is the object itself. `targets.dev` uses `mode: development`, which prefixes names (for most objects) with `[dev <your short name>]` and pauses schedules ([deployment modes](https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes)).
+Open `databricks.yml` next to this text. `bundle.name` identifies the bundle in the workspace. `variables.suffix` makes the deployed name unique, so repeated tests never collide. The resource block under `resources.dashboards` is the object itself. `targets.dev` uses `mode: development`, which prefixes names (for most objects) with `[dev <your short name>]` and pauses schedules ([deployment modes](https://docs.databricks.com/dev-tools/bundles/deployment-modes)).
 
 ## Every field
 Every field of the `dashboards` resource from the CLI schema. Fields marked "tested" were deployed and checked on CLI v1.31.0.
@@ -56,7 +58,7 @@ Generated from `databricks bundle schema`, CLI v1.31.0. Do not edit between the 
 <!-- generated-end:dashboards -->
 
 ## Permissions for this object
-Dashboard levels from the [permissions page](https://docs.databricks.com/aws/en/dev-tools/bundles/permissions): `CAN_EDIT`, `CAN_MANAGE`, `CAN_RUN`, `CAN_READ*` (the asterisk is on the docs page). Not tested yet (see [permissions](../core/permissions.md)).
+Dashboard levels from the [permissions page](https://docs.databricks.com/dev-tools/bundles/permissions): `CAN_EDIT`, `CAN_MANAGE`, `CAN_RUN`, `CAN_READ*` (the asterisk is on the docs page). Not tested yet (see [permissions](../core/permissions.md)).
 
 ## Deploy from your machine
 ```bash
@@ -85,7 +87,7 @@ Destroy removes the deployed object and the uploaded files. `bundle validate` al
 None in the tested run.
 
 ## References
-- [Declarative Automation Bundles](https://docs.databricks.com/aws/en/dev-tools/bundles/index)
-- [Resources reference](https://docs.databricks.com/aws/en/dev-tools/bundles/resources)
-- [Bundle permissions](https://docs.databricks.com/aws/en/dev-tools/bundles/permissions)
-- [Deployment modes](https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes)
+- [Declarative Automation Bundles](https://docs.databricks.com/dev-tools/bundles/index)
+- [Resources reference](https://docs.databricks.com/dev-tools/bundles/resources)
+- [Bundle permissions](https://docs.databricks.com/dev-tools/bundles/permissions)
+- [Deployment modes](https://docs.databricks.com/dev-tools/bundles/deployment-modes)

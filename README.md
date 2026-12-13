@@ -1,8 +1,10 @@
 # Declarative Automation Bundles guides
 
+Tested on Databricks on AWS, CLI 1.31.0.
+
 Runnable bundles for the Declarative Automation Bundles series (formerly Databricks Asset Bundles). Each folder is a standalone bundle with its own README.
 
-CLI version tested: Databricks CLI v1.31.0. Workspace: Databricks on AWS.
+
 
 | Folder | Topic | Status |
 |---|---|---|
