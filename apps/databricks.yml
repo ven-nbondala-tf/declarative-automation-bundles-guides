@@ -1,0 +1,20 @@
+# Apps: one small Python app served by Databricks Apps.
+bundle:
+  name: dab-apps
+
+variables:
+  suffix:
+    description: Short unique text added to the app name so test runs do not collide.
+    default: demo
+
+resources:
+  apps:
+    hello:
+      name: dab-apps-${var.suffix}
+      description: Serves a one-line page.
+      source_code_path: ./src
+
+targets:
+  dev:
+    mode: development
+    default: true

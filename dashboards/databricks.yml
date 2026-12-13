@@ -1,0 +1,24 @@
+# Dashboards: one AI/BI dashboard from a .lvdash.json file, bound to a SQL warehouse.
+bundle:
+  name: dab-dashboards
+
+variables:
+  suffix:
+    description: Short unique text added to the dashboard name so test runs do not collide.
+    default: demo
+  warehouse_id:
+    description: SQL warehouse the dashboard runs on.
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+resources:
+  dashboards:
+    overview:
+      display_name: dab-dashboards-${var.suffix}
+      file_path: ./src/overview.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+
+targets:
+  dev:
+    mode: development
+    default: true

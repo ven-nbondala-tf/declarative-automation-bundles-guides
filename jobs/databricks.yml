@@ -1,0 +1,36 @@
+# Jobs: one serverless notebook job with a parameter, a paused schedule and tags.
+bundle:
+  name: dab-jobs
+
+variables:
+  suffix:
+    description: Short unique text added to the job name so test runs do not collide.
+    default: demo
+
+resources:
+  jobs:
+    report:
+      name: dab-jobs-${var.suffix}
+      description: Prints a greeting and the run parameters.
+      max_concurrent_runs: 1
+      timeout_seconds: 600
+      tags:
+        project: dab-guides
+      parameters:
+        - name: greeting
+          default: hello
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: UTC
+        pause_status: PAUSED
+      tasks:
+        - task_key: greet
+          notebook_task:
+            notebook_path: ./src/greet.py
+            base_parameters:
+              greeting: "{{job.parameters.greeting}}"
+
+targets:
+  dev:
+    mode: development
+    default: true

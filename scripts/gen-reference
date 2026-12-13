@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Generate field reference tables from `databricks bundle schema`.
+
+Usage:
+  scripts/gen-reference                 write tables into the README files
+  scripts/gen-reference --counts        print resource and field counts only
+  scripts/gen-reference --schema FILE   read a saved schema instead of running the CLI
+
+Each project folder listed in PROJECTS gets a table between
+<!-- generated-start:KEY --> and <!-- generated-end:KEY -->. Text outside the markers is never touched.
+A file tested-fields.txt in a project folder lists field paths (one per line) tested on this CLI version.
+"""
+import json, os, re, subprocess, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# folder -> (resource key, README path)
+PROJECTS = {
+    "jobs": ("jobs", "jobs/README.md"),
+    "pipelines": ("pipelines", "pipelines/README.md"),
+    "dashboards": ("dashboards", "dashboards/README.md"),
+    "apps": ("apps", "apps/README.md"),
+}
+SHALLOW = ("targets", "resources", "environments")
+TOP_LEVEL = ("top-level", "core/configuration.md")
+
+
+def load_schema(path):
+    if path:
+        return json.load(open(path))
+    out = subprocess.run(["databricks", "bundle", "schema"], capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+def cli_version():
+    out = subprocess.run(["databricks", "--version"], capture_output=True, text=True).stdout.strip()
+    return out.replace("Databricks CLI v", "").strip()
+
+
+class Walker:
+    def __init__(self, schema):
+        self.s = schema
+
+    def deref(self, node):
+        seen = 0
+        while isinstance(node, dict) and "$ref" in node and seen < 20:
+            ref = node["$ref"]
+            target = self.s
+            for k in ref[2:].split("/"):
+                target = target[k]
+            extra = {k: v for k, v in node.items() if k != "$ref"}
+            node = {**target, **extra} if isinstance(target, dict) else target
+            seen += 1
+        return node
+
+    def obj_variant(self, node):
+        """oneOf: [object, string pattern for ${var} references] -> the object variant."""
+        if not isinstance(node, dict):
+            return {}
+        node = self.deref(node)
+        if isinstance(node, dict) and "oneOf" in node:
+            for v in node["oneOf"]:
+                v = self.deref(v)
+                if v.get("type") in ("object", "array"):
+                    return {**{k: x for k, x in node.items() if k != "oneOf"}, **v}
+            return self.deref(node["oneOf"][0])
+        return node
+
+    def type_of(self, node):
+        t = node.get("type")
+        if t == "array":
+            it = self.obj_variant(node.get("items", {}))
+            return "array of " + (it.get("type") or "object")
+        if t == "object" and "properties" not in node and "additionalProperties" in node:
+            ap = self.obj_variant(node["additionalProperties"])
+            return "map of " + (ap.get("type") or "object")
+        if "enum" in node:
+            return "enum"
+        return t or "object"
+
+    def rows(self, node, path, req, stack, out, depth=0, limit=12):
+        node = self.obj_variant(node)
+        props = node.get("properties") if isinstance(node, dict) else None
+        if node.get("type") == "array":
+            item = self.obj_variant(node.get("items", {}))
+            if item.get("properties") or item.get("additionalProperties"):
+                self.rows(item, path + "[]", set(item.get("required", [])), stack, out, depth + 1, limit)
+            return
+        if node.get("type") == "object" and not props and "additionalProperties" in node:
+            ap = self.obj_variant(node["additionalProperties"])
+            if ap.get("properties") or ap.get("type") in ("array", "object") and (ap.get("additionalProperties") or ap.get("items")):
+                self.rows(ap, path + ".<name>", set(ap.get("required", [])), stack, out, depth + 1, limit)
+            return
+        if not props:
+            return
+        key = id(node)
+        for name in sorted(props):
+            child = self.obj_variant(props[name])
+            p = f"{path}.{name}" if path else name
+            desc = (props[name].get("description") or child.get("description") or "").strip()
+            desc = re.sub(r"\s+", " ", desc).replace("|", "\\|")
+            typ = self.type_of(child)
+            if "enum" in child:
+                typ = "enum: " + ", ".join(str(e) for e in child["enum"])
+            out.append((p, typ, "yes" if name in node.get("required", []) else "no", desc, child.get("x-databricks-preview")))
+            ckey = json.dumps(sorted(child.get("properties", {}))[:5]) + str(child.get("type"))
+            if ckey in stack and child.get("properties"):
+                continue
+            if depth < limit:
+                self.rows(child, p, set(), stack + [ckey], out, depth + 1)
+
+
+def resource_node(w, key):
+    res = w.obj_variant(w.s["properties"]["resources"])
+    prop = res["properties"][key]
+    m = w.obj_variant(prop)
+    ap = w.obj_variant(m["additionalProperties"])
+    return ap
+
+
+def clean(s):
+    return s.replace("\u2013", "-").replace("\u2014", "-")
+
+
+def table(rows, tested, version):
+    lines = [f"Generated from `databricks bundle schema`, CLI v{version}. Do not edit between the markers.", "",
+             f"| Field path | Type | Required | Tested | Description |", "|---|---|---|---|---|"]
+    for p, t, r, d, prev in rows:
+        mark = f"tested on CLI {version}" if p in tested else "not tested"
+        if prev:
+            d = (d + " (preview)").strip()
+        lines.append(clean(f"| `{p}` | {t} | {r} | {mark} | {d} |"))
+    return "\n".join(lines)
+
+
+def inject(path, key, body):
+    full = os.path.join(ROOT, path)
+    start, end = f"<!-- generated-start:{key} -->", f"<!-- generated-end:{key} -->"
+    text = open(full).read() if os.path.exists(full) else ""
+    block = f"{start}\n{body}\n{end}"
+    if start in text and end in text:
+        a, b = text.index(start), text.index(end) + len(end)
+        text = text[:a] + block + text[b:]
+    else:
+        text = text.rstrip("\n") + ("\n\n" if text else "") + f"## Every field\n\n{block}\n"
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    open(full, "w").write(text)
+
+
+def main():
+    args = sys.argv[1:]
+    schema = load_schema(args[args.index("--schema") + 1] if "--schema" in args else None)
+    version = cli_version()
+    w = Walker(schema)
+    counts = {}
+    all_resources = sorted(w.obj_variant(schema["properties"]["resources"])["properties"])
+    tops = []
+    for name in sorted(schema["properties"]):
+        node = w.obj_variant(schema["properties"][name])
+        desc = re.sub(r"\s+", " ", (schema["properties"][name].get("description") or node.get("description") or "")).replace("|", "\\|")
+        tops.append((name, w.type_of(node), "no", desc, None))
+        if name in SHALLOW:
+            # one level only: these repeat the whole top-level structure or list every resource type
+            inner = node
+            if node.get("type") == "object" and not node.get("properties") and "additionalProperties" in node:
+                inner = w.obj_variant(node["additionalProperties"])
+                prefix = name + ".<name>"
+            else:
+                prefix = name
+            for k in sorted(inner.get("properties", {})):
+                c = w.obj_variant(inner["properties"][k])
+                d = re.sub(r"\s+", " ", inner["properties"][k].get("description") or c.get("description") or "").replace("|", "\\|")
+                tops.append((f"{prefix}.{k}", w.type_of(c), "no", d, None))
+        else:
+            w.rows(node, name, set(), [], tops)
+    counts["top-level"] = len(tops)
+    for folder, (key, readme) in PROJECTS.items():
+        rows = []
+        w.rows(resource_node(w, key), "", set(), [], rows)
+        tf = os.path.join(ROOT, folder, "tested-fields.txt")
+        tested = set(l.strip() for l in open(tf)) if os.path.exists(tf) else set()
+        counts[key] = len(rows)
+        if "--counts" not in args:
+            inject(readme, key, table(rows, tested, version))
+    if "--counts" not in args:
+        tf = os.path.join(ROOT, "core", "tested-fields.txt")
+        tested = set(l.strip() for l in open(tf)) if os.path.exists(tf) else set()
+        inject(TOP_LEVEL[1], "top-level", table(tops, tested, version))
+    print(f"CLI v{version}; resource types in schema: {len(all_resources)}")
+    for k, v in counts.items():
+        print(f"  {k}: {v} field paths")
+
+
+if __name__ == "__main__":
+    main()

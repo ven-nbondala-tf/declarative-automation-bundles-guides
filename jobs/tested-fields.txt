@@ -1,0 +1,13 @@
+name
+description
+max_concurrent_runs
+timeout_seconds
+tags
+parameters[].name
+parameters[].default
+schedule.quartz_cron_expression
+schedule.timezone_id
+schedule.pause_status
+tasks[].task_key
+tasks[].notebook_task.notebook_path
+tasks[].notebook_task.base_parameters

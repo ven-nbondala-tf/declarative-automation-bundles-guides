@@ -1,0 +1,12 @@
+bundle
+bundle.name
+variables
+resources
+targets
+targets.<name>.mode
+targets.<name>.default
+targets.<name>.workspace
+workspace
+workspace.root_path
+permissions
+run_as
