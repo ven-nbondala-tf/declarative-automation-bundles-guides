@@ -9,4 +9,11 @@ One setup per auth type. CLI version tested: v1.31.0.
 | Workload identity federation | [workload-identity-federation](workload-identity-federation/README.md) | not yet tested |
 | PAT | [pat](pat/README.md) | documentation only |
 
-A shell that exports `DATABRICKS_TOKEN` and `DATABRICKS_HOST` silently replaces your profile, so a "U2M" test can run on a token. Check with `databricks auth describe`.
+## Trap: an exported token overrides OAuth
+- Symptom: `databricks auth describe` says `Authenticated with: pat` after a U2M login.
+- Why: `DATABRICKS_HOST` and `DATABRICKS_TOKEN` in the environment take priority over a profile (observed on CLI v1.31.0).
+- Check: `env | grep -E '^DATABRICKS_'` and `databricks auth describe`. For U2M it must say `databricks-cli`.
+- Fix: `unset DATABRICKS_TOKEN DATABRICKS_HOST` and set `DATABRICKS_CONFIG_PROFILE=<profile>`.
+
+## Trap: BUNDLE_VAR_* overrides bundle defaults
+`BUNDLE_VAR_<name>` in your shell replaces a variable's default silently. Check with `env | grep '^BUNDLE_VAR_'` and unset what you did not mean to set. Details in [variables and targets](../core/variables-and-targets.md).

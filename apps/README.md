@@ -21,7 +21,7 @@ Open `databricks.yml` next to this text. `bundle.name` identifies the bundle in 
 Every field of the `apps` resource from the CLI schema. Fields marked "tested" were deployed and checked on CLI v1.31.0.
 
 Notes for the fields people use most:
-- `name`: app names are not prefixed in development mode: the deployed app was named `dab-apps-<suffix>`, without `[dev ...]` (tested).
+- `name`: the deployed app was named `dab-apps-<suffix>`, without the `[dev <short name>]` prefix (tested). The [deployment modes page](https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes) says development mode prepends the prefix to "all resources that are not deployed as files or notebooks", which would include apps. The page does not explain why apps differ, so the docs and the test disagree.
 - `source_code_path`: the folder that holds `app.yaml` and the code (tested).
 - `description`: free text (tested).
 
