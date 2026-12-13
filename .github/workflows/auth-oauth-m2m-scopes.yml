@@ -1,0 +1,84 @@
+# The push trigger is added back after the first passing run.
+name: auth-oauth-m2m-scopes
+
+# Deploys the same bundle with three secrets of different scopes, one after the other,
+# to see which scope set can run a bundle deploy. Run it by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth-oauth-m2m-scopes
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        secret_name:
+          - DATABRICKS_CLIENT_SECRET_ALL_APIS
+          - DATABRICKS_CLIENT_SECRET_JOBS
+          - DATABRICKS_CLIENT_SECRET_JOBS_SQL
+    defaults:
+      run:
+        working-directory: auth/oauth-m2m
+    env:
+      BUNDLE_VAR_suffix: ${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets[matrix.secret_name] }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: databricks/setup-cli@f4149eb6f0fc4dea80433c0bbdc4b543dbcb9848 # v1.31.0
+        with:
+          version: 1.31.0
+      - name: Validate
+        run: databricks bundle validate
+      - name: Deploy
+        run: databricks bundle deploy
+      - name: Run
+        run: databricks bundle run hello
+      - name: Destroy
+        if: always()
+        run: databricks bundle destroy --auto-approve
+
+  cleanup:
+    needs: deploy
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET_ALL_APIS }}
+      RUN_PREFIX: ${{ github.run_id }}-${{ github.run_attempt }}-
+    steps:
+      - uses: databricks/setup-cli@f4149eb6f0fc4dea80433c0bbdc4b543dbcb9848 # v1.31.0
+        with:
+          version: 1.31.0
+      - name: Remove anything left from this run
+        run: |
+          home="/Workspace/Users/$(databricks current-user me -o json | jq -r .userName)"
+          echo "Jobs with this run's suffix in the name:"
+          databricks jobs list -o json | jq -r --arg p "$RUN_PREFIX" '.[]? | select(.settings.name | contains($p)) | "\(.job_id)\t\(.settings.name)"' > found-jobs.txt
+          cut -f2 found-jobs.txt
+          while IFS=$'\t' read -r id name; do
+            databricks jobs delete "$id" && echo "removed job: $name"
+          done < found-jobs.txt
+          echo "Bundle folders for this run's suffixes:"
+          found=0
+          for d in $(databricks workspace list "$home/.bundle/dab-auth-oauth-m2m" -o json 2>/dev/null | jq -r --arg p "$RUN_PREFIX" '.[]? | .path | select(split("/")[-1] | startswith($p))'); do
+            found=1
+            echo "found: $(basename "$d")"
+            databricks workspace delete --recursive "$d" && echo "removed folder: $(basename "$d")"
+          done
+          [ "$found" = 1 ] || echo "none found"

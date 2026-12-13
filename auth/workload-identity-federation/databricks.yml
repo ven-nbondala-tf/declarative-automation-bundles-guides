@@ -1,0 +1,22 @@
+# Authentication with workload identity federation from GitHub Actions.
+bundle:
+  name: dab-auth-wif
+
+variables:
+  suffix:
+    description: Short unique text added to the job name so test runs do not collide.
+    default: demo
+
+resources:
+  jobs:
+    hello:
+      name: dab-auth-wif-${var.suffix}
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ./src/hello.py
+
+targets:
+  dev:
+    mode: development
+    default: true

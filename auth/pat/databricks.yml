@@ -1,0 +1,22 @@
+# Authentication with a personal access token (legacy).
+bundle:
+  name: dab-auth-pat
+
+variables:
+  suffix:
+    description: Short unique text added to the job name so test runs do not collide.
+    default: demo
+
+resources:
+  jobs:
+    hello:
+      name: dab-auth-pat-${var.suffix}
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ./src/hello.py
+
+targets:
+  dev:
+    mode: development
+    default: true

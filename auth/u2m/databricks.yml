@@ -1,0 +1,22 @@
+# Authentication with OAuth user-to-machine (U2M).
+bundle:
+  name: dab-auth-u2m
+
+variables:
+  suffix:
+    description: Short unique text added to the job name so test runs do not collide.
+    default: demo
+
+resources:
+  jobs:
+    hello:
+      name: dab-auth-u2m-${var.suffix}
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ./src/hello.py
+
+targets:
+  dev:
+    mode: development
+    default: true

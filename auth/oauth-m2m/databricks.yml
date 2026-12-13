@@ -1,0 +1,24 @@
+# Authentication with OAuth machine-to-machine (M2M) and a service principal.
+bundle:
+  name: dab-auth-oauth-m2m
+
+variables:
+  suffix:
+    description: Short unique text added to the job name so test runs do not collide.
+    default: demo
+
+resources:
+  jobs:
+    hello:
+      name: dab-auth-oauth-m2m-${var.suffix}
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ./src/hello.py
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${var.suffix}

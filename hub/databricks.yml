@@ -1,0 +1,32 @@
+# Hub bundle: layout, targets and deployment modes in one small bundle.
+bundle:
+  name: dab-hub
+
+variables:
+  suffix:
+    description: Short unique text added to the job name so test runs do not collide.
+    default: demo
+
+resources:
+  jobs:
+    hello:
+      name: dab-hub-${var.suffix}
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ./src/hello.py
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/<your-user-name>/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      user_name: <your-user-name>
+    permissions:
+      - user_name: <your-user-name>
+        level: CAN_MANAGE

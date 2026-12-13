@@ -1,0 +1,42 @@
+# The push trigger is added back after the first passing run.
+name: auth-oauth-m2m
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth-oauth-m2m
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: auth/oauth-m2m
+    env:
+      BUNDLE_VAR_suffix: ${{ github.run_id }}-${{ github.run_attempt }}
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: databricks/setup-cli@f4149eb6f0fc4dea80433c0bbdc4b543dbcb9848 # v1.31.0
+        with:
+          version: 1.31.0
+      - name: Validate
+        run: databricks bundle validate
+      - name: Deploy
+        run: databricks bundle deploy
+      - name: Run
+        run: databricks bundle run hello
+      - name: Destroy
+        if: always()
+        run: databricks bundle destroy --auto-approve
