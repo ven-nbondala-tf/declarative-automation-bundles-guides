@@ -1,0 +1,64 @@
+# Permissions test: how per-job and top-level permissions land on a job, and who owns it in development and production mode.
+bundle:
+  name: dab-permissions-test
+
+variables:
+  suffix:
+    description: Short unique text added to names so repeated runs do not collide.
+    default: demo
+  sp_b:
+    description: Application ID of the second test service principal (receives permissions).
+  top_level:
+    description: Level granted to sp_b in the top-level permissions mapping.
+    default: CAN_VIEW
+
+sync:
+  exclude:
+    - README.md
+
+resources:
+  jobs:
+    view_job:
+      name: dab-permissions-view-${var.suffix}
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_VIEW
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ./src/hello.py
+
+    manage_run_job:
+      name: dab-permissions-manage-run-${var.suffix}
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_MANAGE_RUN
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ./src/hello.py
+
+    plain_job:
+      name: dab-permissions-plain-${var.suffix}
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ./src/hello.py
+
+# Top-level permissions apply to every job above that does not set its own entry for the same principal.
+permissions:
+  - service_principal_name: ${var.sp_b}
+    level: ${var.top_level}
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${var.suffix}
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod-${var.suffix}
+    run_as:
+      user_name: ${workspace.current_user.userName}

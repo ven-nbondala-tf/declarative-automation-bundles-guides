@@ -2,15 +2,26 @@
 
 Tested with Databricks CLI 1.31.0.
 
- Source: [bundle permissions](https://docs.databricks.com/dev-tools/bundles/permissions) (last updated Nov 17, 2026 on the page).
+Source: [bundle permissions](https://docs.databricks.com/dev-tools/bundles/permissions) (last updated Nov 17, 2026 on the page). The tests are in [experiments/permissions-test](../experiments/permissions-test/README.md).
 
-## Status of the tests
-The four checks below need groups created through the **account** SCIM endpoint. The login available for this guide is a workspace U2M profile. `databricks account groups list` returned `Error: Not Found` with it, so account groups could not be created. No permission test was run. Everything below is from the docs and is marked **not tested**.
+## What was tested and what was not
+- Tested, with two test service principals that have no credentials and were deleted afterwards: per-job permissions, top-level permissions, precedence between them, and who is creator, run_as and owner of a job in development and production mode.
+- Not tested: a job that runs as a service principal. The deploy failed, see section 4.
+- Not tested: groups. Creating account groups needs an account-level login, which was not available.
+- Not tested: Unity Catalog grants.
 
 ## 1. Top-level permissions
-- A top-level `permissions` mapping applies to all supported resources in the bundle. Allowed levels: `CAN_VIEW`, `CAN_MANAGE`, `CAN_RUN`. The page recommends this approach.
-- Each entry names `user_name`, `group_name` or `service_principal_name`.
-- How a top-level level maps to each resource type is not tabled on the page. Not tested.
+A top-level `permissions` mapping applies to the jobs in the bundle. Allowed levels are `CAN_VIEW`, `CAN_MANAGE` and `CAN_RUN` ([page](https://docs.databricks.com/dev-tools/bundles/permissions)). Each entry names a `user_name`, `group_name` or `service_principal_name`.
+
+How the level lands on a job, from the permissions API after deploy (tested):
+
+| Top-level level | Level on a job without its own entry |
+|---|---|
+| `CAN_VIEW` | `CAN_VIEW` |
+| `CAN_RUN` | `CAN_MANAGE_RUN` |
+| `CAN_MANAGE` | `CAN_MANAGE` |
+
+Changing the level and deploying again updated the job in place ("1 changed").
 
 ## 2. Per-resource permissions
 Levels per resource, from the page:
@@ -22,13 +33,22 @@ Levels per resource, from the page:
 - Pipelines: CAN_MANAGE, CAN_RUN, CAN_VIEW, IS_OWNER
 - SQL warehouse: CAN_MANAGE, CAN_USE, CAN_VIEW, CAN_MONITOR, IS_OWNER
 
-Precedence, from the page: a resource-level entry for a principal overrides the top-level entry for that principal on that resource. Entries at the same level combine to the highest level. Resource permissions in the top-level `resources` mapping and in a target combine.
+Tested for jobs: an entry with `CAN_VIEW` for one principal and another job with `CAN_MANAGE_RUN` for the same principal. The permissions API showed exactly that level on each job.
+
+Precedence, from the page: a resource-level entry for a principal overrides the top-level entry for that principal on that resource. Tested: with top-level `CAN_RUN` and then `CAN_MANAGE`, the job that listed the principal with `CAN_VIEW` kept `CAN_VIEW`, and the job without an entry took the top-level level.
 
 ## 3. Unity Catalog grants
-Grants on schemas, volumes and catalogs use a `grants` list with `principal` and `privileges`. Not covered in phase A and not tested.
+Grants on schemas, volumes and catalogs use a `grants` list with `principal` and `privileges`. Not tested here.
 
 ## 4. run_as and ownership
-In production mode the docs expect `run_as` and `permissions`. Not tested. In the jobs examples, a `prod` target with `mode: production`, `run_as` and `permissions` deployed and was destroyed (tested). Validating production mode without `workspace.root_path` returned a recommendation to set it (tested).
+Tested in a workspace with one human user:
+- Development mode and production mode, with `run_as.user_name` set to the deploying user in production as the page requires: the permissions API lists the deploying user as `IS_OWNER`, and the job's creator and `run_as` user are that same user. The workspace `admins` group appears with `CAN_MANAGE (inherited)`.
+- Production mode printed `Warning: run_as identity "<service principal>" is not in bundle top-level permissions` when `run_as` named a principal that top-level permissions did not list.
+- `run_as` set to a service principal on a job failed at deploy:
+  ```
+  Error: cannot create resources.jobs.run_as_job: Cannot bind the service principal provided in 'run_as' field (dab-perm-a-<suffix>) to the job. The user creating or updating the job must have 'servicePrincipal.user' role on the service principal. (403 PERMISSION_DENIED)
+  ```
+  Granting that role through the permissions API on the service principal returned `Error: Endpoint not supported` in this workspace, so the case was not tested further. Because the job never deployed, we do not know who would own it.
 
-## Plan to finish the tests
-Run them with an account-level login that can create groups, using random suffixes and removing the groups in the same step. Check each result with the permissions API.
+## Open
+Groups, Unity Catalog grants and a service principal as `run_as` still need an environment where those can be set up.

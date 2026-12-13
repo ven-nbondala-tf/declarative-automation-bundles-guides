@@ -52,7 +52,6 @@ jobs:
             echo "[scoped]"
             echo "host = ${DATABRICKS_HOST}"
             echo "client_id = ${DATABRICKS_CLIENT_ID}"
-            echo "auth_type = oauth-m2m"
             echo "scopes = ${{ matrix.scopes }}"
           } > "$HOME/.databrickscfg"
           echo "profile written, scopes = ${{ matrix.scopes }}"

@@ -411,13 +411,32 @@ resources:
 ```
 
 ## 6. Permissions for this object
-Job permission levels from the [permissions page](https://docs.databricks.com/dev-tools/bundles/permissions): `CAN_MANAGE`, `CAN_MANAGE_RUN`, `CAN_VIEW`, `IS_OWNER`. Top-level `permissions` accept `CAN_VIEW`, `CAN_MANAGE` and `CAN_RUN`.
+Job permission levels from the [permissions page](https://docs.databricks.com/dev-tools/bundles/permissions): `CAN_MANAGE`, `CAN_MANAGE_RUN`, `CAN_VIEW`, `IS_OWNER`. Top-level `permissions` accept `CAN_VIEW`, `CAN_MANAGE` and `CAN_RUN`. Tested with two test service principals that have no credentials ([experiments/permissions-test](../experiments/permissions-test/README.md)).
 
-What we tested, in a workspace with one user:
-- Development target: the job's creator and its `run_as` user are the same user, you.
-- Production target (`mode: production`, `run_as.user_name` and `permissions` set, as the docs require): the creator and `run_as` user are again you.
-- Not tested: permissions for other principals. See [permissions](../core/permissions.md) for why, and for what the docs say.
+Per-job permissions:
+```yaml
+resources:
+  jobs:
+    view_job:
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_VIEW
+    manage_run_job:
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_MANAGE_RUN
+```
+The permissions API showed `CAN_VIEW` and `CAN_MANAGE_RUN` on those jobs. Tested.
 
+Top-level permissions:
+```yaml
+permissions:
+  - service_principal_name: ${var.sp_b}
+    level: ${var.top_level}
+```
+On a job without its own entry, top-level `CAN_VIEW`, `CAN_RUN` and `CAN_MANAGE` appeared as `CAN_VIEW`, `CAN_MANAGE_RUN` and `CAN_MANAGE`. A job that lists the same principal itself keeps its own level. Tested.
+
+Owner, creator and run_as: in development and in production mode the deploying user is `IS_OWNER`, the creator and the `run_as` user; the `admins` group has `CAN_MANAGE (inherited)`. Production mode needs `run_as` and `permissions`, as in:
 ```yaml
 targets:
   prod:
@@ -428,7 +447,13 @@ targets:
       - user_name: ${workspace.current_user.userName}
         level: CAN_MANAGE
 ```
-This block is in [examples/databricks.yml](examples/databricks.yml) and deployed and destroyed on CLI 1.31.0. A `run_as` service principal was not tested.
+Tested.
+
+`run_as` set to a service principal did not deploy here:
+```
+Cannot bind the service principal provided in 'run_as' field (dab-perm-a-<suffix>) to the job. The user creating or updating the job must have 'servicePrincipal.user' role on the service principal. (403 PERMISSION_DENIED)
+```
+Granting that role is a permission on the service principal itself. See [permissions](../core/permissions.md).
 
 ## 7. Deploy from your machine
 ```bash
@@ -475,7 +500,12 @@ Destroy deletes the job, the schema and the uploaded files. `bundle validate` le
   Unable to access the notebook "experiments/scope-test/src/hello" in the repository. Either it does not exist, or the identity used to run this job, <user>, lacks the required permissions.
   ```
   Fix: push the file, or correct the path.
-- The task types job ran once with `TERMINATED SUCCESS`. On a second deploy and run the pipeline task failed; we did not capture the error text. The first destroy had left the pipeline's materialized view in `workspace.default`, and giving the pipeline its own schema made the next run pass. The leftover view is the likely cause.
+- A pipeline task fails on the second deploy when the first destroy left the materialized view behind. Reproduced in a clean environment (the first round passed, the second failed after about 11 minutes):
+  ```
+  Task pipeline failed with message: Workload failed, see run output for details.
+  Update <id> has failed while trying to update table 'workspace.default.<table>'. Table `workspace`.`default`.`<table>` is already managed by pipeline <old-pipeline-id>. A table can be managed by only one pipeline at a time. If the pipeline was deleted recently, the table may still be associated with the original pipeline during the pipeline's restoration period.
+  ```
+  Fix: give the pipeline its own schema, as the example does, or drop the view after destroy ([pipelines](../pipelines/README.md#errors-we-hit)).
 - `sync.exclude` patterns that match no file print `Warning: Pattern <name> does not match any files`. List only files that exist.
 
 ## 13. References
