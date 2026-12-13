@@ -6,7 +6,7 @@ Source: [bundle permissions](https://docs.databricks.com/dev-tools/bundles/permi
 
 ## What was tested and what was not
 - Tested, with two test service principals that have no credentials and were deleted afterwards: per-job permissions, top-level permissions, precedence between them, and who is creator, run_as and owner of a job in development and production mode.
-- Not tested: a job that runs as a service principal. The deploy failed, see section 4.
+- Tested: a job that runs as a service principal, after granting the Service Principal User role (section 4).
 - Not tested: groups. Creating account groups needs an account-level login, which was not available.
 - Not tested: Unity Catalog grants.
 
@@ -44,11 +44,42 @@ Grants on schemas, volumes and catalogs use a `grants` list with `principal` and
 Tested in a workspace with one human user:
 - Development mode and production mode, with `run_as.user_name` set to the deploying user in production as the page requires: the permissions API lists the deploying user as `IS_OWNER`, and the job's creator and `run_as` user are that same user. The workspace `admins` group appears with `CAN_MANAGE (inherited)`.
 - Production mode printed `Warning: run_as identity "<service principal>" is not in bundle top-level permissions` when `run_as` named a principal that top-level permissions did not list.
-- `run_as` set to a service principal on a job failed at deploy:
+
+### run_as a service principal: the 403 and the fix
+Without the role, deploy fails:
+```
+Error: cannot create resources.jobs.run_as_job: Cannot bind the service principal provided in 'run_as' field (dab-perm-a-<suffix>) to the job. The user creating or updating the job must have 'servicePrincipal.user' role on the service principal. (403 PERMISSION_DENIED)
+```
+Fix: grant your user the **Service Principal User** role on that service principal. The role is account level. Creating a service principal gives you only the Manager role, and the docs state that managers do not inherit the User role ([Roles for managing service principals](https://docs.databricks.com/security/auth/access-control/service-principal-acl)).
+- UI, account admin: account console, User management, Service principals tab, open the principal, Permissions tab, Grant access, choose your user and "Service principal: User", Save.
+- UI, workspace admin who is Manager of the principal: Settings, Identity and access, Service principals Manage, open the principal, Permissions tab, Grant access.
+- CLI or API, from the workspace (tested, no account login needed): read the rule set, then write it back with the etag. The PUT replaces all rules, so keep the Manager rule:
+  ```bash
+  databricks api get /api/2.0/preview/accounts/access-control/rule-sets --json '{"name": "accounts/<account-id>/servicePrincipals/<application-id>/ruleSets/default", "etag": ""}'
+  databricks api put /api/2.0/preview/accounts/access-control/rule-sets --json '{
+    "name": "accounts/<account-id>/servicePrincipals/<application-id>/ruleSets/default",
+    "rule_set": {
+      "name": "accounts/<account-id>/servicePrincipals/<application-id>/ruleSets/default",
+      "grant_rules": [
+        {"role": "roles/servicePrincipal.manager", "principals": ["users/<you>"]},
+        {"role": "roles/servicePrincipal.user", "principals": ["users/<you>"]}
+      ],
+      "etag": "<etag>"
+    }
+  }'
   ```
-  Error: cannot create resources.jobs.run_as_job: Cannot bind the service principal provided in 'run_as' field (dab-perm-a-<suffix>) to the job. The user creating or updating the job must have 'servicePrincipal.user' role on the service principal. (403 PERMISSION_DENIED)
-  ```
-  Granting that role through the permissions API on the service principal returned `Error: Endpoint not supported` in this workspace, so the case was not tested further. Because the job never deployed, we do not know who would own it.
+  The docs show `databricks account access-control get-rule-set` and `update-rule-set` for the same calls on the account domain.
+- Revoke: PUT again with only the Manager rule. Tested.
+
+Result after the grant, with the permissions API and `jobs get` (a test service principal with no credentials, deleted afterwards):
+
+| Target | Creator | run_as | Owner (`IS_OWNER`) |
+|---|---|---|---|
+| development, job with `run_as` service principal | deploying user | service principal | deploying user |
+| development, job without `run_as` | deploying user | deploying user | deploying user |
+| production, `run_as` service principal at target level | deploying user | service principal | deploying user |
+
+The principal's own entry on the job shows only the level the bundle granted it (`CAN_VIEW` here), not ownership.
 
 ## Open
-Groups, Unity Catalog grants and a service principal as `run_as` still need an environment where those can be set up.
+Groups and Unity Catalog grants still need an environment where those can be set up.

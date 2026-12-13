@@ -6,6 +6,81 @@ This repository is a practical guide to bundles. Each object type has its own sm
 
 Every test in this repo ran on a Databricks workspace with Databricks CLI 1.31.0.
 
+## The map
+
+```mermaid
+mindmap
+  root((Declarative Automation Bundles))
+    databricks.yml
+      bundle
+      include
+      variables
+      workspace
+      sync
+      artifacts
+      permissions
+      run_as
+      presets
+      resources
+      targets
+    Targets and modes
+      development
+      production
+      default target
+    Resources
+      Data engineering
+        jobs
+        pipelines
+        job_run
+      Analytics and apps
+        dashboards
+        apps
+        alerts
+        Genie spaces
+      Unity Catalog
+        catalogs
+        schemas
+        volumes
+        registered models
+        external locations
+        secrets
+      Compute
+        SQL warehouses
+        clusters
+        cluster policies
+        instance pools
+      AI and ML
+        experiments
+        serving endpoints
+        vector search
+    Commands
+      init
+      validate
+      plan
+      deploy
+      run
+      summary
+      destroy
+      generate
+      deployment bind
+    Authentication
+      OAuth U2M
+      OAuth M2M
+      Workload identity federation
+      PAT
+    Permissions
+      top-level permissions
+      resource permissions
+      Unity Catalog grants
+      run_as and ownership
+    CI/CD
+      OAuth M2M workflow
+      Federation workflow
+    Deployment engine
+```
+
+Open the [interactive map](https://ven-nbondala-tf.github.io/declarative-automation-bundles-guides/) to click through each part and jump to its guide.
+
 ## How to use this repository
 
 1. Set up authentication once, using [auth/](auth/README.md).
@@ -72,7 +147,7 @@ Every object folder has the same files and sections, so once you have read one, 
 While building this guide we found behaviour that the documentation does not describe, or describes differently. Each finding is written up where it applies, with the CLI version and the exact output. A few examples:
 
 - `bundle validate` creates an empty folder in your workspace. ([written up in commands](core/commands.md#validate-creates-a-folder))
-- Destroying a pipeline can leave its materialized view behind. ([written up in pipelines](pipelines/README.md#errors-we-hit))
+- Destroy keeps the tables tied to the deleted pipeline during its restoration period; a new pipeline writing the same table fails until then, and an `ALTER` releases it. ([written up in pipelines](pipelines/README.md#errors-we-hit))
 - An exported `DATABRICKS_TOKEN` quietly overrides your OAuth login. ([written up in variables and targets](core/variables-and-targets.md#an-exported-token-overrides-your-oauth-login))
 - `BUNDLE_VAR_*` variables left in your shell replace the defaults in `databricks.yml` without a warning. ([written up in variables and targets](core/variables-and-targets.md#bundle_var_-overrides-the-defaults-in-databricksyml))
 

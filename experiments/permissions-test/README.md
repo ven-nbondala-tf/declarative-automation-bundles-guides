@@ -12,4 +12,4 @@ Question: how do per-job and top-level permissions land on a job, and who owns i
 ## Results
 See [core/permissions.md](../../core/permissions.md). In short: top-level `CAN_VIEW`, `CAN_RUN` and `CAN_MANAGE` landed on a job as `CAN_VIEW`, `CAN_MANAGE_RUN` and `CAN_MANAGE`; a per-job entry kept its own level; the deploying user was `IS_OWNER` in development and production mode.
 
-A job with `run_as` set to a service principal failed to deploy with `Cannot bind the service principal provided in 'run_as' field ... must have 'servicePrincipal.user' role on the service principal. (403 PERMISSION_DENIED)`, and the permissions API for service principals returned `Endpoint not supported`.
+A job with `run_as` set to a service principal failed to deploy with `403 PERMISSION_DENIED` until the deploying user was granted the Service Principal User role. With the grant, creator and owner stayed the deploying user and `run_as` was the service principal, in development and production mode. The grant and the principal were removed afterwards. Set `BUNDLE_VAR_sp_a` for the `run_as` principal.

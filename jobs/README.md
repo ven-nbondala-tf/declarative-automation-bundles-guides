@@ -218,7 +218,7 @@ Notes from the test:
 - A SQL task needs a warehouse. A `lookup` on the warehouse name returned its ID.
 - `condition_task` outputs `true` or `false`; downstream tasks pick one with `depends_on.outcome`.
 - `run_job_task.job_id` takes `${resources.jobs.child.id}`, so the bundle controls the child.
-- The pipeline in this example gets its own schema. Destroy of a pipeline can leave its materialized view behind ([finding](../pipelines/README.md#errors-we-hit)), so a pipeline that writes to a shared schema can block the next deploy.
+- The pipeline in this example gets its own schema. Destroy keeps the tables tied to the deleted pipeline during its restoration period, and a new pipeline writing the same table fails until then ([finding](../pipelines/README.md#errors-we-hit)).
 
 ### Retries, timeouts, run_if, health, concurrency and queue
 Why: make a job survive a flaky step, stop a runaway task, alert on long runs and control overlapping runs. Tested: deployed and run on CLI 1.31.0. Docs: [run if](https://docs.databricks.com/jobs/run-if), [retries](https://docs.databricks.com/jobs/repair-job-failures), [settings](https://docs.databricks.com/jobs/settings).
@@ -449,11 +449,7 @@ targets:
 ```
 Tested.
 
-`run_as` set to a service principal did not deploy here:
-```
-Cannot bind the service principal provided in 'run_as' field (dab-perm-a-<suffix>) to the job. The user creating or updating the job must have 'servicePrincipal.user' role on the service principal. (403 PERMISSION_DENIED)
-```
-Granting that role is a permission on the service principal itself. See [permissions](../core/permissions.md).
+`run_as` set to a service principal fails with `403 PERMISSION_DENIED` ("must have 'servicePrincipal.user' role on the service principal") until your user has the Service Principal User role on it. After granting it ([how](../core/permissions.md#run_as-a-service-principal-the-403-and-the-fix)) the job deployed in development and production mode: creator and `IS_OWNER` stayed the deploying user, `run_as` was the service principal. Tested.
 
 ## 7. Deploy from your machine
 ```bash
@@ -500,12 +496,14 @@ Destroy deletes the job, the schema and the uploaded files. `bundle validate` le
   Unable to access the notebook "experiments/scope-test/src/hello" in the repository. Either it does not exist, or the identity used to run this job, <user>, lacks the required permissions.
   ```
   Fix: push the file, or correct the path.
-- A pipeline task fails on the second deploy when the first destroy left the materialized view behind. Reproduced in a clean environment (the first round passed, the second failed after about 11 minutes):
+- A pipeline task fails on the second deploy because destroy keeps the tables tied to the deleted pipeline during its restoration period. Reproduced in a clean environment:
   ```
   Task pipeline failed with message: Workload failed, see run output for details.
   Update <id> has failed while trying to update table 'workspace.default.<table>'. Table `workspace`.`default`.`<table>` is already managed by pipeline <old-pipeline-id>. A table can be managed by only one pipeline at a time. If the pipeline was deleted recently, the table may still be associated with the original pipeline during the pipeline's restoration period.
+  To manage the table from this pipeline and keep its data, move it to this pipeline by running `ALTER [MATERIALIZED VIEW | STREAMING TABLE] `workspace`.`default`.`<table>` SET TBLPROPERTIES('pipelines.pipelineId' = '<new-pipeline-id>')`, then start an update. See <docs-link> for requirements.
+  Otherwise, use a different table name in this pipeline, or drop `workspace`.`default`.`<table>` if you no longer need its data.
   ```
-  Fix: give the pipeline its own schema, as the example does, or drop the view after destroy ([pipelines](../pipelines/README.md#errors-we-hit)).
+  Fix: run the `ALTER` from the message with the new pipeline ID ([Move tables between pipelines](https://docs.databricks.com/ldp/move-table)), or give the pipeline its own schema, as the example does. Tested: the `ALTER` succeeded and the next run passed.
 - `sync.exclude` patterns that match no file print `Warning: Pattern <name> does not match any files`. List only files that exist.
 
 ## 13. References
