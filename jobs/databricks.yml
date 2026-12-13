@@ -1,42 +1,29 @@
-# Jobs: one serverless notebook job with a parameter, a paused schedule and tags.
+# Jobs: a daily sales job that writes a table, then reads it, in a schema the bundle creates.
 bundle:
   name: dab-jobs
 
 variables:
   suffix:
-    description: Short unique text added to the job name so test runs do not collide.
+    description: Short unique text added to names so repeated runs do not collide.
     default: demo
+  catalog:
+    description: Unity Catalog catalog that holds the schema.
+    default: workspace
 
-resources:
-  jobs:
-    report:
-      name: dab-jobs-${var.suffix}
-      description: Prints a greeting and the run parameters.
-      max_concurrent_runs: 1
-      timeout_seconds: 600
-      tags:
-        project: dab-guides
-      parameters:
-        - name: greeting
-          default: hello
-      schedule:
-        quartz_cron_expression: "0 0 6 * * ?"
-        timezone_id: UTC
-        pause_status: PAUSED
-      tasks:
-        - task_key: greet
-          notebook_task:
-            notebook_path: ./src/greet.py
-            base_parameters:
-              greeting: "{{job.parameters.greeting}}"
+include:
+  - resources/*.yml
 
-# Keep documentation and test notes out of the workspace upload. They are not needed to run the bundle.
+# Keep documentation and examples out of the workspace upload.
 sync:
   exclude:
     - README.md
+    - REFERENCE.md
     - tested-fields.txt
+    - examples/**
 
 targets:
   dev:
     mode: development
     default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${var.suffix}

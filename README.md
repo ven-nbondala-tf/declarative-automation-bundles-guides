@@ -1,25 +1,87 @@
 # Declarative Automation Bundles guides
 
-Tested on Databricks on AWS, CLI 1.31.0.
+Declarative Automation Bundles (formerly Databricks Asset Bundles, or DABs) let you define Databricks jobs, pipelines, dashboards, apps and other objects as YAML files, keep them in Git, and deploy them the same way to every workspace.
 
-Runnable bundles for the Declarative Automation Bundles series (formerly Databricks Asset Bundles). Each folder is a standalone bundle with its own README.
+This repository is a practical guide to bundles. Each object type has its own small project that you can deploy as it is, and a README that explains every step and why it is needed. Every example was deployed, run and destroyed on a real Databricks workspace. Where something was not tested, the guide says so.
 
+Every test in this repo ran on a Databricks workspace with Databricks CLI 1.31.0.
 
+## How to use this repository
 
-| Folder | Topic | Status |
+1. Set up authentication once, using [auth/](auth/README.md).
+2. Open the folder for the object you want to deploy, for example [jobs/](jobs/README.md).
+3. Deploy it from your machine by following its README.
+4. Deploy the same project from GitHub Actions with the matching workflow in `.github/workflows/`.
+5. Use [core/](core/configuration.md) when you need the details that apply to every bundle: variables, targets, permissions and commands.
+
+Each project folder stands on its own. You can copy one folder and its workflow into your own repository, and they work without the rest.
+
+## Project structure
+
+```
+.
+├── auth/                  How to sign in: on your machine, and from GitHub Actions
+├── core/                  What applies to every bundle
+│   ├── configuration.md       Every top-level key in databricks.yml
+│   ├── variables-and-targets.md   Variables, targets, development and production mode
+│   ├── permissions.md         Permissions, Unity Catalog grants, run_as and ownership
+│   ├── commands.md            What each bundle command creates or changes in the workspace
+│   └── engines.md             The deployment engine and moving older bundles to it
+├── jobs/                  Lakeflow Jobs
+├── pipelines/             Lakeflow pipelines
+├── dashboards/            AI/BI dashboards
+├── apps/                  Databricks Apps
+├── experiments/           Tests behind specific findings, such as which secret scopes a deploy needs
+├── scripts/               The generator for the field reference tables
+└── .github/workflows/     One workflow per object and sign-in type
+```
+
+## What each object folder contains
+
+Every object folder has the same files and sections, so once you have read one, you know your way around the others.
+
+- `databricks.yml`: a working bundle for that object.
+- `src/`: the code or file the object runs or shows.
+- `README.md`: the guide for that object, in this order:
+  1. What it deploys
+  2. Prerequisites
+  3. Folder layout
+  4. databricks.yml explained line by line, with why each line is there
+  5. The options you are most likely to need, each with YAML, when to use it and whether it was tested
+  6. Permissions for this object
+  7. Deploy from your machine
+  8. Deploy from GitHub with OAuth machine-to-machine
+  9. Deploy from GitHub with workload identity federation
+  10. Check it worked
+  11. Update and destroy
+  12. Errors we hit, with the exact message
+  13. References
+- `REFERENCE.md`: every field the object supports, generated from `databricks bundle schema`. Each field shows its type, whether it is required, its description, and whether we tested it.
+
+## Signing in
+
+| Where you deploy from | Sign-in type | Covered in |
 |---|---|---|
-| hub/ | Layout, targets, deployment modes | tested locally |
-| jobs/ | Jobs | tested locally |
-| pipelines/ | Pipelines | tested locally |
-| dashboards/ | Dashboards | tested locally |
-| apps/ | Apps | tested locally |
-| core/ | Configuration, permissions, variables and targets, commands, engines | permissions not tested |
-| auth/u2m/ | OAuth user-to-machine | tested locally |
-| auth/oauth-m2m/ | OAuth machine-to-machine with a scoped secret | tested (see auth/README.md) |
-| auth/workload-identity-federation/ | GitHub Actions without stored secrets | not yet tested |
-| auth/pat/ | Personal access token (legacy) | documentation only |
+| Your own machine | OAuth user-to-machine (`databricks auth login`) | [auth/](auth/README.md) |
+| GitHub Actions, with a stored secret | OAuth machine-to-machine with a scoped service principal secret | [auth/](auth/README.md) |
+| GitHub Actions, with no stored secret | Workload identity federation | [auth/](auth/README.md) |
+| Older setups | Personal access token, documented only, not recommended | [auth/](auth/README.md) |
 
-Workflows live in `.github/workflows/`, one file per CI folder, scoped to that folder with `paths:`.
-Replace every `<placeholder>`. Never commit `.env`.
+## Things the docs don't tell you
 
-The field tables in each README are generated: `scripts/gen-reference` reads `databricks bundle schema` and rewrites only the text between the generated markers.
+While building this guide we found behaviour that the documentation does not describe, or describes differently. Each finding is written up where it applies, with the CLI version and the exact output. A few examples:
+
+- `bundle validate` creates an empty folder in your workspace. ([written up in commands](core/commands.md#validate-creates-a-folder))
+- Destroying a pipeline can leave its materialized view behind. ([written up in pipelines](pipelines/README.md#errors-we-hit))
+- An exported `DATABRICKS_TOKEN` quietly overrides your OAuth login. ([written up in variables and targets](core/variables-and-targets.md#an-exported-token-overrides-your-oauth-login))
+- `BUNDLE_VAR_*` variables left in your shell replace the defaults in `databricks.yml` without a warning. ([written up in variables and targets](core/variables-and-targets.md#bundle_var_-overrides-the-defaults-in-databricksyml))
+
+## Keeping it current
+
+Bundles change with each CLI release. The field tables are generated by `scripts/gen-reference`, so they can be rebuilt for a newer CLI. Each page states the CLI version it was tested with.
+
+## License
+
+Apache 2.0. See `LICENSE`.
+
+Not affiliated with or endorsed by Databricks.

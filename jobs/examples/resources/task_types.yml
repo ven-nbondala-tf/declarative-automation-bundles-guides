@@ -1,0 +1,80 @@
+resources:
+  schemas:
+    examples:
+      catalog_name: workspace
+      name: dab_jobs_examples_${var.suffix}
+
+  pipelines:
+    numbers:
+      name: dab-jobs-examples-numbers-${var.suffix}
+      serverless: true
+      catalog: workspace
+      schema: ${resources.schemas.examples.name}
+      libraries:
+        - file:
+            path: ../src/numbers.sql
+
+  jobs:
+    child:
+      name: dab-jobs-examples-child-${var.suffix}
+      tasks:
+        - task_key: child
+          notebook_task:
+            notebook_path: ../src/hello.py
+            base_parameters:
+              message: "hello from the child job"
+
+    task_types:
+      name: dab-jobs-examples-task-types-${var.suffix}
+      parameters:
+        - name: mode
+          default: full
+      environments:
+        - environment_key: serverless
+          spec:
+            environment_version: "4"
+      tasks:
+        - task_key: notebook
+          notebook_task:
+            notebook_path: ../src/hello.py
+            base_parameters:
+              message: "notebook task"
+        - task_key: python_script
+          environment_key: serverless
+          spark_python_task:
+            python_file: ../src/hello_script.py
+            parameters: ["--mode", "{{job.parameters.mode}}"]
+        - task_key: sql
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/query.sql
+        - task_key: pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.numbers.id}
+        - task_key: for_each
+          for_each_task:
+            inputs: '["a", "b", "c"]'
+            concurrency: 2
+            task:
+              task_key: for_each_item
+              notebook_task:
+                notebook_path: ../src/item.py
+                base_parameters:
+                  item: "{{input}}"
+        - task_key: check_mode
+          condition_task:
+            op: EQUAL_TO
+            left: "{{job.parameters.mode}}"
+            right: full
+        - task_key: only_when_full
+          depends_on:
+            - task_key: check_mode
+              outcome: "true"
+          notebook_task:
+            notebook_path: ../src/hello.py
+            base_parameters:
+              message: "ran because mode is full"
+        - task_key: run_child
+          run_job_task:
+            job_id: ${resources.jobs.child.id}

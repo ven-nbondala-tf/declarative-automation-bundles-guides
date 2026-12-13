@@ -1,0 +1,29 @@
+# Scope test: one small job, deployed with secrets of different scopes to see which scopes a deploy needs.
+bundle:
+  name: dab-scope-test
+
+variables:
+  suffix:
+    description: Short unique text added to the job name and the root path so each run has its own state.
+    default: demo
+
+resources:
+  jobs:
+    hello:
+      name: dab-scope-test-${var.suffix}
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ./src/hello.py
+
+# Keep documentation out of the workspace upload.
+sync:
+  exclude:
+    - README.md
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${var.suffix}

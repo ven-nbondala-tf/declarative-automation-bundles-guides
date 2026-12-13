@@ -1,6 +1,6 @@
 # Deployment engines
 
-Tested on Databricks on AWS, CLI 1.31.0.
+Tested with Databricks CLI 1.31.0.
 
 
 

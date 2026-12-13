@@ -1,0 +1,35 @@
+resources:
+  jobs:
+    reliability:
+      name: dab-jobs-examples-reliability-${var.suffix}
+      max_concurrent_runs: 2
+      queue:
+        enabled: true
+      timeout_seconds: 1800
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: 900
+      tasks:
+        - task_key: flaky
+          max_retries: 1
+          min_retry_interval_millis: 1000
+          retry_on_timeout: true
+          timeout_seconds: 300
+          notebook_task:
+            notebook_path: ../src/fail.py
+        - task_key: cleanup
+          depends_on:
+            - task_key: flaky
+          run_if: ALL_DONE
+          notebook_task:
+            notebook_path: ../src/hello.py
+            base_parameters:
+              message: "cleanup ran although flaky failed"
+        - task_key: only_on_success
+          depends_on:
+            - task_key: flaky
+          run_if: ALL_SUCCESS
+          notebook_task:
+            notebook_path: ../src/hello.py

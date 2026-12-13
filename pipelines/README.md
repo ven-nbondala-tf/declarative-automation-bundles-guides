@@ -1,6 +1,6 @@
 # Pipelines: Declarative Automation Bundles
 
-Tested on Databricks on AWS, CLI 1.31.0.
+Tested with Databricks CLI 1.31.0.
 
 Part of the Declarative Automation Bundles guides (formerly Databricks Asset Bundles). Status labels: the [resources page](https://docs.databricks.com/dev-tools/bundles/resources) marks individual fields, for example "(Public Preview)" or "(Beta)" in a field description, and the generated table below carries those words from the schema. This guide does not add labels the page does not give.
 
@@ -8,7 +8,7 @@ Part of the Declarative Automation Bundles guides (formerly Databricks Asset Bun
 One serverless Lakeflow Spark Declarative Pipeline that builds a materialized view from a SQL file into `workspace.default`.
 
 ## Prerequisites
-- Databricks CLI v1.31.0 signed in with `databricks auth login` (see [auth/u2m](../auth/u2m/README.md)).
+- Databricks CLI v1.31.0 signed in with `databricks auth login` (see [auth](../auth/README.md)).
 - Permission to create the object in the workspace.
 
 ## Folder layout

@@ -8,6 +8,7 @@ Usage:
 
 Each project folder listed in PROJECTS gets a table between
 <!-- generated-start:KEY --> and <!-- generated-end:KEY -->. Text outside the markers is never touched.
+The Stage column is the schema's x-databricks-launch-stage value (for example GA or PUBLIC_PREVIEW), unmodified.
 A file tested-fields.txt in a project folder lists field paths (one per line) tested on this CLI version.
 """
 import json, os, re, subprocess, sys
@@ -15,7 +16,7 @@ import json, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # folder -> (resource key, README path)
 PROJECTS = {
-    "jobs": ("jobs", "jobs/README.md"),
+    "jobs": ("jobs", "jobs/REFERENCE.md"),
     "pipelines": ("pipelines", "pipelines/README.md"),
     "dashboards": ("dashboards", "dashboards/README.md"),
     "apps": ("apps", "apps/README.md"),
@@ -101,7 +102,7 @@ class Walker:
             typ = self.type_of(child)
             if "enum" in child:
                 typ = "enum: " + ", ".join(str(e) for e in child["enum"])
-            out.append((p, typ, "yes" if name in node.get("required", []) else "no", desc, child.get("x-databricks-preview")))
+            out.append((p, typ, "yes" if name in node.get("required", []) else "no", desc, child.get("x-databricks-preview"), props[name].get("x-databricks-launch-stage") or child.get("x-databricks-launch-stage") or ""))
             ckey = json.dumps(sorted(child.get("properties", {}))[:5]) + str(child.get("type"))
             if ckey in stack and child.get("properties"):
                 continue
@@ -123,12 +124,12 @@ def clean(s):
 
 def table(rows, tested, version):
     lines = [f"Generated from `databricks bundle schema`, CLI v{version}. Do not edit between the markers.", "",
-             f"| Field path | Type | Required | Tested | Description |", "|---|---|---|---|---|"]
-    for p, t, r, d, prev in rows:
+             f"| Field path | Type | Required | Stage | Tested | Description |", "|---|---|---|---|---|---|"]
+    for p, t, r, d, prev, stage in rows:
         mark = f"tested on CLI {version}" if p in tested else "not tested"
         if prev:
             d = (d + " (preview)").strip()
-        lines.append(clean(f"| `{p}` | {t} | {r} | {mark} | {d} |"))
+        lines.append(clean(f"| `{p}` | {t} | {r} | {stage} | {mark} | {d} |"))
     return "\n".join(lines)
 
 
@@ -157,7 +158,7 @@ def main():
     for name in sorted(schema["properties"]):
         node = w.obj_variant(schema["properties"][name])
         desc = re.sub(r"\s+", " ", (schema["properties"][name].get("description") or node.get("description") or "")).replace("|", "\\|")
-        tops.append((name, w.type_of(node), "no", desc, None))
+        tops.append((name, w.type_of(node), "no", desc, None, ""))
         if name in SHALLOW:
             # one level only: these repeat the whole top-level structure or list every resource type
             inner = node
@@ -169,11 +170,14 @@ def main():
             for k in sorted(inner.get("properties", {})):
                 c = w.obj_variant(inner["properties"][k])
                 d = re.sub(r"\s+", " ", inner["properties"][k].get("description") or c.get("description") or "").replace("|", "\\|")
-                tops.append((f"{prefix}.{k}", w.type_of(c), "no", d, None))
+                tops.append((f"{prefix}.{k}", w.type_of(c), "no", d, None, ""))
         else:
             w.rows(node, name, set(), [], tops)
     counts["top-level"] = len(tops)
+    only = args[args.index("--only") + 1].split(",") if "--only" in args else None
     for folder, (key, readme) in PROJECTS.items():
+        if only and folder not in only:
+            continue
         rows = []
         w.rows(resource_node(w, key), "", set(), [], rows)
         tf = os.path.join(ROOT, folder, "tested-fields.txt")
@@ -181,7 +185,7 @@ def main():
         counts[key] = len(rows)
         if "--counts" not in args:
             inject(readme, key, table(rows, tested, version))
-    if "--counts" not in args:
+    if "--counts" not in args and (not only or "top-level" in only):
         tf = os.path.join(ROOT, "core", "tested-fields.txt")
         tested = set(l.strip() for l in open(tf)) if os.path.exists(tf) else set()
         inject(TOP_LEVEL[1], "top-level", table(tops, tested, version))

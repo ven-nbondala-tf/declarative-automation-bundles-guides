@@ -1,0 +1,40 @@
+resources:
+  schemas:
+    sales:
+      catalog_name: ${var.catalog}
+      name: dab_jobs_${var.suffix}
+      comment: Created by the dab-jobs bundle. Removed by bundle destroy.
+
+  jobs:
+    daily_sales:
+      name: dab-jobs-daily-sales-${var.suffix}
+      description: Writes an orders table, then reads it back and checks the row count.
+      max_concurrent_runs: 1
+      tags:
+        project: dab-guides
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${resources.schemas.sales.name}
+      environments:
+        - environment_key: serverless
+          spec:
+            environment_version: "4"
+      tasks:
+        - task_key: write_orders
+          environment_key: serverless
+          spark_python_task:
+            python_file: ../src/write_orders.py
+            parameters:
+              - "{{job.parameters.catalog}}"
+              - "{{job.parameters.schema}}"
+        - task_key: read_orders
+          depends_on:
+            - task_key: write_orders
+          environment_key: serverless
+          notebook_task:
+            notebook_path: ../src/read_orders.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"

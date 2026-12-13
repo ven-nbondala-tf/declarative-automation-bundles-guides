@@ -1,6 +1,6 @@
 # Commands and what they change in the workspace
 
-Tested on Databricks on AWS, CLI 1.31.0.
+Tested with Databricks CLI 1.31.0.
 
  Source for the command list: [bundle command reference](https://docs.databricks.com/dev-tools/cli/bundle-commands). Observations below come from the tests in `_local` logs of the jobs, pipelines, dashboards and apps projects.
 

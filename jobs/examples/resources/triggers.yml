@@ -1,0 +1,46 @@
+resources:
+  jobs:
+    on_schedule:
+      name: dab-jobs-examples-schedule-${var.suffix}
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: UTC
+        pause_status: PAUSED
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ../src/hello.py
+
+    on_interval:
+      name: dab-jobs-examples-periodic-${var.suffix}
+      trigger:
+        pause_status: PAUSED
+        periodic:
+          interval: 1
+          unit: DAYS
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ../src/hello.py
+
+    on_table_update:
+      name: dab-jobs-examples-table-update-${var.suffix}
+      trigger:
+        pause_status: PAUSED
+        table_update:
+          table_names:
+            - samples.nyctaxi.trips
+          condition: ANY_UPDATED
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ../src/hello.py
+
+    continuous:
+      name: dab-jobs-examples-continuous-${var.suffix}
+      continuous:
+        pause_status: PAUSED
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ../src/hello.py

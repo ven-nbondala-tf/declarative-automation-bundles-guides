@@ -1,19 +1,57 @@
 # Authentication
 
-Tested on Databricks on AWS, CLI 1.31.0.
+Tested with Databricks CLI 1.31.0.
 
-One setup per auth type.
-
-| Type | Folder | Status |
+| Type | Use it for | Status in this guide |
 |---|---|---|
-| OAuth U2M (attended) | [u2m](u2m/README.md) | tested locally with the real U2M profile |
-| OAuth M2M (unattended) | [oauth-m2m](oauth-m2m/README.md) | all-apis secret tested on GitHub Actions; jobs-only and jobs+sql secrets failed to authenticate |
-| Workload identity federation | [workload-identity-federation](workload-identity-federation/README.md) | not yet tested |
-| PAT | [pat](pat/README.md) | documentation only |
+| OAuth user-to-machine (U2M) | Your own machine, attended | tested with the U2M profile |
+| OAuth machine-to-machine (M2M) | CI with a stored secret | all-apis secret tested on GitHub Actions; scoped secrets: see [experiments/scope-test](../experiments/scope-test/README.md) |
+| Workload identity federation | GitHub Actions without a stored secret | not tested yet |
+| Personal access token | Older setups | documented only |
+
+The bundle docs recommend U2M for attended work, and M2M first and a service principal token second for unattended work ([authentication for bundles](https://docs.databricks.com/dev-tools/bundles/authentication)).
+
+## OAuth U2M: sign in on your machine
+1. Install the Databricks CLI ([install guide](https://docs.databricks.com/dev-tools/cli/install)). Why: the CLI runs every bundle command.
+2. `databricks auth login --host <workspace-url> --profile <profile>`. Why: it opens a browser, you approve, and the CLI saves a profile and short-lived tokens, so you store no secret.
+3. `databricks auth profiles` and `databricks auth describe`. Why: the profile must be valid, and `auth describe` must say `databricks-cli`.
+4. Run bundle commands with `-p <profile>` or `DATABRICKS_CONFIG_PROFILE=<profile>`.
+
+## OAuth M2M: unattended with a service principal secret
+1. Create a service principal for CI. Why: a machine identity keeps CI apart from a person.
+2. Give it the entitlement `workspace-access`. Why: without it, the first call fails with `403 This API is disabled for users without the databricks-sql-access or workspace-access or workspace-consume entitlements` (tested).
+3. Generate an OAuth secret and pick its scopes ([scoped OAuth secrets](https://docs.databricks.com/dev-tools/auth/oauth-m2m)). Why: a scoped secret limits what a leaked secret can call. In our test an all-apis secret deployed a job, and jobs-only and jobs+sql secrets failed at validate, see [experiments/scope-test](../experiments/scope-test/README.md).
+4. Store `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET` as GitHub secrets. Why: the CLI reads these three variables, and a secret is masked in logs, which a repository variable is not.
+5. The workflow `jobs-oauth-m2m.yml` runs validate, deploy, run and destroy.
+
+## Workload identity federation: GitHub Actions without a stored secret
+Status labels, exactly as the docs give them: the [GitHub Actions page](https://docs.databricks.com/dev-tools/ci-cd/github) says "This feature is in Public Preview." The [general authentication page](https://docs.databricks.com/dev-tools/auth/) lists OAuth token federation as "Recommended" and shows no status label.
+
+1. Create a service principal and note its numeric ID and client ID. Why: the federation policy attaches to it.
+2. Create a federation policy: issuer `https://token.actions.githubusercontent.com`, audience your Databricks account ID (the page says the account ID is the default), and the exact subject ([GitHub federation page](https://docs.databricks.com/dev-tools/auth/provider-github)). Why: Databricks accepts only tokens whose subject matches exactly.
+3. Subject for an environment named `dev`, name-only form: `repo:<org>/<repo>:environment:dev`. Repositories created, renamed or transferred on or after July 15, 2026 use the numeric form `repo:<org>@<org-id>/<repo>@<repo-id>:environment:dev` ([GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)).
+4. Create the GitHub environment `dev`. Why: the subject names the environment, so only jobs that declare it can sign in.
+5. Store `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID` as GitHub secrets. No client secret exists.
+6. The workflow `jobs-workload-identity.yml` sets `permissions: id-token: write` and `DATABRICKS_AUTH_TYPE: github-oidc`. Why: GitHub only issues the token when the job asks for it.
+
+Policy command:
+```bash
+databricks account service-principal-federation-policy create <sp-numeric-id> --json '{
+  "oidc_policy": {
+    "issuer": "https://token.actions.githubusercontent.com",
+    "audiences": ["<account-id>"],
+    "subject": "repo:<org>@<org-id>/<repo>@<repo-id>:environment:dev"
+  }
+}'
+```
+Not tested yet.
+
+## Personal access token (legacy)
+Documentation only; no token was created. Databricks recommends OAuth instead ([PAT page](https://docs.databricks.com/dev-tools/auth/pat), labelled "legacy"). Set `DATABRICKS_HOST` and `DATABRICKS_TOKEN`, rotate or delete the token when you finish.
 
 ## Trap: an exported token overrides OAuth
 - Symptom: `databricks auth describe` says `Authenticated with: pat` after a U2M login.
-- Why: `DATABRICKS_HOST` and `DATABRICKS_TOKEN` in the environment take priority over a profile (observed on CLI v1.31.0).
+- Why: `DATABRICKS_HOST` and `DATABRICKS_TOKEN` in the environment take priority over a profile (observed on CLI 1.31.0).
 - Check: `env | grep -E '^DATABRICKS_'` and `databricks auth describe`. For U2M it must say `databricks-cli`.
 - Fix: `unset DATABRICKS_TOKEN DATABRICKS_HOST` and set `DATABRICKS_CONFIG_PROFILE=<profile>`.
 

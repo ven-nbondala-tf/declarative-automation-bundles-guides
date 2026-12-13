@@ -1,6 +1,6 @@
 # Permissions
 
-Tested on Databricks on AWS, CLI 1.31.0.
+Tested with Databricks CLI 1.31.0.
 
  Source: [bundle permissions](https://docs.databricks.com/dev-tools/bundles/permissions) (last updated Nov 17, 2026 on the page).
 
@@ -28,7 +28,7 @@ Precedence, from the page: a resource-level entry for a principal overrides the 
 Grants on schemas, volumes and catalogs use a `grants` list with `principal` and `privileges`. Not covered in phase A and not tested.
 
 ## 4. run_as and ownership
-In production mode the docs expect `run_as` and `permissions`. Not tested. In our `hub` bundle, `mode: production` without `workspace.root_path` returned a recommendation (tested).
+In production mode the docs expect `run_as` and `permissions`. Not tested. In the jobs examples, a `prod` target with `mode: production`, `run_as` and `permissions` deployed and was destroyed (tested). Validating production mode without `workspace.root_path` returned a recommendation to set it (tested).
 
 ## Plan to finish the tests
 Run them with an account-level login that can create groups, using random suffixes and removing the groups in the same step. Check each result with the permissions API.

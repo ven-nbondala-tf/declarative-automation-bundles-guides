@@ -1,0 +1,4 @@
+resources:
+  job_runs:
+    run_child_on_deploy:
+      job_id: ${resources.jobs.child.id}
