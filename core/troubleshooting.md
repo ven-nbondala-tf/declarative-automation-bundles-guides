@@ -11,13 +11,20 @@ A variable has no default and nothing set it. The CLI names one missing variable
 Fix: set it with `--var <name>=<value>`, `BUNDLE_VAR_<name>`, or a `variables` entry in the target. See [variables and targets](variables-and-targets.md) and the [jobs guide](../jobs/README.md#4-databricksyml-explained-line-by-line).
 
 ### `cannot configure default credentials`
-A service principal secret that was created with limited scopes (for example jobs only) failed at the first call, because the SDK requests the `all-apis` scope unless a profile sets `scopes`. See [scope test](../experiments/scope-test/README.md) and [auth](../auth/README.md).
+The message appears for more than one cause. Check these two:
+- A profile with `host`, `client_id` and `scopes` but no `auth_type`, with the client secret in the environment (tested). Add `auth_type = oauth-m2m` to the profile.
+- A secret created with limited scopes (for example jobs only), used without a profile that sets `scopes`, failed at the first call in our first scope run. The SDK requests the `all-apis` scope unless the profile sets `scopes`.
+
+See [scope test](../experiments/scope-test/README.md) and [auth](../auth/README.md).
 
 ### `databricks auth describe` shows `pat` although you signed in with OAuth
 An exported `DATABRICKS_TOKEN` with `DATABRICKS_HOST` replaces the profile. Unset both, or sign in again with a clean shell. See [variables and targets](variables-and-targets.md#an-exported-token-overrides-your-oauth-login).
 
 ### A deploy used the wrong catalog or schema
 `BUNDLE_VAR_*` variables in your shell replace the defaults in `databricks.yml` without a message. See [variables and targets](variables-and-targets.md#bundle_var_-overrides-the-defaults-in-databricksyml).
+
+### `github-oidc auth: ... TOKEN_INVALID (Ensure a valid federation policy has been configured)`
+No federation policy on the service principal matches the GitHub token. The message lists the issuer, subject and audience the policy needs. Create the policy with exactly those values. See [auth](../auth/README.md#without-a-matching-policy-tested).
 
 ## Validate and deploy
 

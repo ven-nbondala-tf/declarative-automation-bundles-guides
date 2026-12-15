@@ -49,7 +49,7 @@ Keep `DATABRICKS_CLIENT_SECRET` in the environment, not in the profile.
 Status labels, exactly as the docs give them: the [GitHub Actions page](https://docs.databricks.com/dev-tools/ci-cd/github) says "This feature is in Public Preview." The [general authentication page](https://docs.databricks.com/dev-tools/auth/) lists OAuth token federation as "Recommended" and shows no status label.
 
 1. Create a service principal and note its numeric ID and client ID. Why: the federation policy attaches to it.
-2. Create a federation policy: issuer `https://token.actions.githubusercontent.com`, audience your Databricks account ID (the page says the account ID is the default), and the exact subject ([GitHub federation page](https://docs.databricks.com/dev-tools/auth/provider-github)). Why: Databricks accepts only tokens whose subject matches exactly.
+2. Create a federation policy: issuer `https://token.actions.githubusercontent.com`, an audience, and the exact subject ([GitHub federation page](https://docs.databricks.com/dev-tools/auth/provider-github)). Why: Databricks accepts only tokens whose subject and audience match exactly. The page gives the account ID as the default audience. In our workflow run the token had the audience `<workspace-url>/oidc/v1/token`, so copy the three values from the error message below if a run fails. Creating the policy is an account-level action: it needs the account console or an account admin.
 3. Subject for an environment named `dev`, name-only form: `repo:<org>/<repo>:environment:dev`. Repositories created, renamed or transferred on or after July 15, 2026 use the numeric form `repo:<org>@<org-id>/<repo>@<repo-id>:environment:dev` ([GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)).
 4. Create the GitHub environment `dev`. Why: the subject names the environment, so only jobs that declare it can sign in.
 5. Store `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID` as GitHub secrets. No client secret exists.
@@ -60,11 +60,18 @@ Policy command:
 databricks account service-principal-federation-policy create <sp-numeric-id> --json '{
   "oidc_policy": {
     "issuer": "https://token.actions.githubusercontent.com",
-    "audiences": ["<account-id>"],
+    "audiences": ["<audience>"],
     "subject": "repo:<org>@<org-id>/<repo>@<repo-id>:environment:dev"
   }
 }'
 ```
+
+### Without a matching policy (tested)
+The workflow fails at the first Databricks call, `bundle validate`, with the message below. It lists the issuer, subject and audience the policy must have, so you can copy them into the policy:
+```
+Error: failed during request visitor: github-oidc auth: Post "<workspace-url>/oidc/v1/token": {"error":"invalid_grant", ..., "error_description":"Failed to process token: TOKEN_INVALID (Ensure a valid federation policy has been configured). Valid federation policy for provided token: {issuer: 'https://token.actions.githubusercontent.com', subject: 'repo:<org>@<org-id>/<repo>@<repo-id>:environment:dev', audience: '<workspace-url>/oidc/v1/token'}"}
+```
+The subject shows the numeric form for a repository created after July 15, 2026. If you cannot create the policy, because you have no access to the account console, use the OAuth M2M secret above.
 
 ## Personal access token (legacy)
 Documentation only; no token was created. Databricks recommends OAuth instead ([PAT page](https://docs.databricks.com/dev-tools/auth/pat), labelled "legacy"). Set `DATABRICKS_HOST` and `DATABRICKS_TOKEN`, rotate or delete the token when you finish.
