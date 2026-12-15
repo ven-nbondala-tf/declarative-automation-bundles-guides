@@ -5,10 +5,10 @@ Tested with Databricks CLI 1.31.0.
 Question: which OAuth scopes does a service principal secret need to deploy a bundle?
 
 ## Setup
-- One service principal, three secrets: all-apis, jobs only, and jobs plus sql.
-- The workflow `.github/workflows/scope-test.yml` deploys the same one-job bundle (this folder) once per secret, one after another, and always destroys. A last `cleanup` job removes anything left with the run's suffix, by name only.
+- One service principal. Scopes are requested by the profile, not stored in the secret, so the same secret is used with different profiles.
+- The workflow `.github/workflows/scope-test.yml` deploys the same one-job bundle (this folder) once per scope set, one after another, and always destroys. A last `cleanup` job removes anything left with the run's suffix, by name only.
 - Each leg prints only whether `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET` are set, and their length.
-- GitHub secrets: `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, and one secret per scope set (`DATABRICKS_CLIENT_SECRET_ALL_APIS`, `DATABRICKS_CLIENT_SECRET_JOBS`, `DATABRICKS_CLIENT_SECRET_JOBS_SQL`).
+- GitHub secrets: `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET_ALL_APIS`.
 
 ## Result of the first run (the CLI requested its default scope)
 | Secret | validate | deploy | run | destroy |
@@ -53,7 +53,11 @@ Error: reading terraform.tfstate: opening: Provided OAuth token does not have re
 ## What to use
 - Use a secret with `all-apis` for bundle deploys. It is the only scope set that passed validate, deploy, run and destroy.
 - `jobs` and `jobs,sql` are too narrow: the token is accepted, but the workspace file calls are refused.
+- The missing scope in both failures is `workspace`. A local run shows it: `Provided OAuth token does not have required scopes: workspace`. Validate needs it for the workspace file calls.
 - The smallest working set is not known yet. It will be listed here after the next test.
+
+## Why the Actions log shows `***` instead of the scope name
+GitHub masks the value of every secret in the log. A repository secret that holds the catalog name `workspace` makes the runner replace the lowercase word `workspace` everywhere, so the error reads `required scopes: ***`. It also changes `workspace_id` to `***_id` in other messages. To read the scope name in a log, run the command locally, or pass the output through `sed 's/workspace/work space/'`, which the workflow now does.
 
 ## The profile needs `auth_type = oauth-m2m`
 A profile with only `host`, `client_id` and `scopes`, plus the client ID and secret in the environment, fails on every command, for every secret:

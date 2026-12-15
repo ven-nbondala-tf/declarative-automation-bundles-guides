@@ -1,9 +1,11 @@
 # The push trigger is added back after the first passing run.
 name: scope-test
 
-# Deploys the same bundle with three secrets of different scopes, one after the other,
+# Deploys the same bundle once per scope set, one after the other, with the same all-apis secret,
 # to see which scope set can run a bundle deploy. Each leg writes a profile with a scopes line,
-# because the CLI requests only all-apis unless the profile names scopes. Run it by hand.
+# because the scopes are requested by the profile, not stored in the secret. Run it by hand.
+# GitHub masks every secret value in the log, and the DATABRICKS_CATALOG secret is "workspace",
+# so the command output is passed through sed to show that scope name as "work space".
 on:
   workflow_dispatch:
 
@@ -23,12 +25,10 @@ jobs:
       max-parallel: 1
       matrix:
         include:
-          - secret_name: DATABRICKS_CLIENT_SECRET_ALL_APIS
-            scopes: all-apis
-          - secret_name: DATABRICKS_CLIENT_SECRET_JOBS
-            scopes: jobs
-          - secret_name: DATABRICKS_CLIENT_SECRET_JOBS_SQL
-            scopes: jobs,sql
+          - scopes: workspace,jobs
+          - scopes: workspace,jobs,identity
+          - scopes: bundle,bundle-deployments,workspace,jobs
+          - scopes: all-apis
     defaults:
       run:
         working-directory: experiments/scope-test
@@ -36,7 +36,7 @@ jobs:
       BUNDLE_VAR_suffix: ${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
       DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
-      DATABRICKS_CLIENT_SECRET: ${{ secrets[matrix.secret_name] }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET_ALL_APIS }}
       DATABRICKS_CONFIG_PROFILE: scoped
 
     steps:
@@ -54,7 +54,7 @@ jobs:
       - uses: databricks/setup-cli@f4149eb6f0fc4dea80433c0bbdc4b543dbcb9848 # v1.31.0
         with:
           version: 1.31.0
-      - name: Write a profile that requests the scopes of this secret
+      - name: Write a profile with the scopes of this leg
         run: |
           {
             echo "[scoped]"
@@ -66,20 +66,27 @@ jobs:
           echo "profile written, scopes = ${{ matrix.scopes }}"
       - name: Check inputs (set or not, and length only)
         run: |
-          echo "secret in use: ${{ matrix.secret_name }}"
           for v in DATABRICKS_HOST DATABRICKS_CLIENT_ID DATABRICKS_CLIENT_SECRET; do
             val="${!v}"
             echo "$v set=$([ -n "$val" ] && echo yes || echo no) length=${#val}"
           done
       - name: Validate
-        run: databricks bundle validate
+        run: |
+          set -o pipefail
+          databricks bundle validate 2>&1 | sed 's/workspace/work space/g'
       - name: Deploy
-        run: databricks bundle deploy
+        run: |
+          set -o pipefail
+          databricks bundle deploy 2>&1 | sed 's/workspace/work space/g'
       - name: Run
-        run: databricks bundle run hello
+        run: |
+          set -o pipefail
+          databricks bundle run hello 2>&1 | sed 's/workspace/work space/g'
       - name: Destroy
         if: always()
-        run: databricks bundle destroy --auto-approve
+        run: |
+          set -o pipefail
+          databricks bundle destroy --auto-approve 2>&1 | sed 's/workspace/work space/g'
 
   cleanup:
     needs: deploy

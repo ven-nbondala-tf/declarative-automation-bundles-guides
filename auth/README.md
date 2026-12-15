@@ -41,7 +41,7 @@ Keep `DATABRICKS_CLIENT_SECRET` in the environment, not in the profile.
 | `jobs` | 403 | not reached | not reached | 403 |
 | `jobs,sql` | 403 | not reached | not reached | 403 |
 
-`jobs` and `jobs,sql` fail at validate with `Provided OAuth token does not have required scopes` (403), because validate reads workspace files. For now use `all-apis`. The smallest working scope set will be added here after it is tested. Without `auth_type = oauth-m2m` the profile fails with `default auth: cannot configure default credentials`. Details and exact errors: [experiments/scope-test](../experiments/scope-test/README.md).
+`jobs` and `jobs,sql` fail at validate with `Provided OAuth token does not have required scopes` (403), because validate reads workspace files. The missing scope is `workspace`. In a GitHub Actions log the name shows as `***`, because GitHub masks the word when a secret has that value. For now use `all-apis`. The smallest working scope set will be added here after it is tested. Without `auth_type = oauth-m2m` the profile fails with `default auth: cannot configure default credentials`. Details and exact errors: [experiments/scope-test](../experiments/scope-test/README.md).
 
 ## Workload identity federation: GitHub Actions without a stored secret
 Status labels, exactly as the docs give them: the [GitHub Actions page](https://docs.databricks.com/dev-tools/ci-cd/github) says "This feature is in Public Preview." The [general authentication page](https://docs.databricks.com/dev-tools/auth/) lists OAuth token federation as "Recommended" and shows no status label.
