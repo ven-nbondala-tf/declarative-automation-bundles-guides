@@ -25,7 +25,7 @@ The bundle docs recommend U2M for attended work, and M2M first and a service pri
 5. The workflow `jobs-oauth-m2m.yml` runs validate, deploy, run and destroy.
 
 ## Scopes for bundle deploys (tested)
-Scopes are requested at login, in the profile, not stored in the secret. A profile for a scoped token needs `auth_type`:
+A secret created with scopes carries a limit, but the client still asks for scopes when it signs in, and by default it asks for `all-apis`. If the request goes beyond what the secret allows, sign-in fails. That's why a secret limited to `jobs` failed with the default setup. A profile that sets the scopes needs `auth_type`:
 ```ini
 [scoped]
 host = <workspace-url>

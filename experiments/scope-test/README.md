@@ -8,7 +8,7 @@ Question: which OAuth scopes does a service principal secret need to deploy a bu
 - A secret limited to `workspace,jobs` validates, deploys, runs and destroys a one-job bundle.
 - `workspace` is the scope that `bundle validate` needs first. Without it, validate fails with `Provided OAuth token does not have required scopes: workspace` (403).
 - On top of `workspace`, each resource type needs its own scope, for example `jobs` for a job bundle.
-- Scopes are requested by the profile, not stored in the secret, and the profile needs `auth_type = oauth-m2m`.
+- A secret created with scopes carries a limit, but the client still asks for scopes when it signs in, and by default it asks for `all-apis`. If the request goes beyond what the secret allows, sign-in fails. That's why a secret limited to `jobs` failed with the default setup. The profile that sets the scopes needs `auth_type = oauth-m2m`.
 - `all-apis` works for every bundle and is the simple fallback.
 
 ## Setup
