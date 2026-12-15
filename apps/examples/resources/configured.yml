@@ -1,0 +1,27 @@
+resources:
+  apps:
+    configured:
+      name: dab-apps-configured-${var.suffix}
+      description: Reads settings from environment variables and resources.
+      source_code_path: ../src/configured
+      config:
+        command:
+          - python
+          - app.py
+        env:
+          - name: GREETING
+            value: hello from the bundle
+          - name: WAREHOUSE_ID
+            value_from: warehouse
+          - name: ORDERS_TABLE
+            value_from: orders
+      resources:
+        - name: warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+        - name: orders
+          uc_securable:
+            securable_type: TABLE
+            securable_full_name: ${var.catalog}.${var.schema}.dab_app_orders
+            permission: SELECT

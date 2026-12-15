@@ -1,0 +1,11 @@
+# Not included by databricks.yml. Add "optional/*.yml" to include to deploy it.
+resources:
+  apps:
+    from_git:
+      name: dab-apps-git-${var.suffix}
+      git_repository:
+        url: https://github.com/<org>/<repo>
+        provider: gitHub
+      git_source:
+        branch: main
+        source_code_path: apps/src

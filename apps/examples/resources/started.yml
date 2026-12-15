@@ -1,0 +1,8 @@
+resources:
+  apps:
+    started:
+      name: dab-apps-started-${var.suffix}
+      description: Starts as soon as the bundle is deployed.
+      source_code_path: ../src/started
+      lifecycle:
+        started: true

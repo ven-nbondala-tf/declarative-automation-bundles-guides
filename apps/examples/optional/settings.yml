@@ -1,0 +1,10 @@
+# Not included by databricks.yml. Add "optional/*.yml" to include to deploy it.
+resources:
+  apps:
+    settings:
+      name: dab-apps-settings-${var.suffix}
+      source_code_path: ../src/settings
+      compute_size: LARGE
+      user_api_scopes:
+        - sql
+      thumbnail_path: ../thumbnail.png

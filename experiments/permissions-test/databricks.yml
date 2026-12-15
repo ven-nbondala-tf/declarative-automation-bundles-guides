@@ -68,6 +68,17 @@ resources:
       run_as:
         service_principal_name: ${var.sp_a}
 
+  apps:
+    use_app:
+      name: dab-perm-app-use-${var.suffix}
+      source_code_path: ./src/app_use
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_USE
+    plain_app:
+      name: dab-perm-app-plain-${var.suffix}
+      source_code_path: ./src/app_plain
+
   dashboards:
     read_ds:
       display_name: dab-permissions-ds-read-${var.suffix}

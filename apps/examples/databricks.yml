@@ -1,0 +1,30 @@
+# Apps examples: one small app per option, all in one bundle.
+bundle:
+  name: dab-apps-examples
+
+variables:
+  suffix:
+    description: Short unique text added to names so repeated runs do not collide.
+    default: demo
+  catalog:
+    description: Catalog of the orders table the app may read.
+  schema:
+    description: Schema of the orders table the app may read.
+  warehouse_id:
+    description: SQL warehouse the app may use, looked up by name.
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+include:
+  - resources/*.yml
+
+sync:
+  exclude:
+    - README.md
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${var.suffix}

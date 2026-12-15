@@ -1,0 +1,6 @@
+resources:
+  apps:
+    hello:
+      name: dab-apps-${var.suffix}
+      description: Serves a one-line page.
+      source_code_path: ../src

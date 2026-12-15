@@ -54,6 +54,14 @@ The same checks on dashboards, with two test service principals that have no cre
 - A dashboard with its own `CAN_READ` entry kept it, and the higher top-level level appeared next to it as an inherited entry.
 - The deploying user showed `CAN_MANAGE`, and `admins` an inherited `CAN_MANAGE`.
 
+### Apps (tested)
+The same checks on apps, with two test service principals that have no credentials:
+- Per-app `CAN_USE` for another principal appeared on the permissions API as set.
+- A top-level `CAN_USE` is rejected: `Error: invalid permission level: CAN_USE, allowed values: [CAN_MANAGE, CAN_VIEW, CAN_RUN]`.
+- Top-level `CAN_VIEW` landed on an app without its own entry as `CAN_USE`, and top-level `CAN_MANAGE` as `CAN_MANAGE`. Top-level `CAN_RUN` created no entry on the app.
+- An app that lists the principal itself kept its own `CAN_USE` while the top-level level changed.
+- The deploying user showed `CAN_MANAGE`, and `admins` an inherited `CAN_MANAGE`.
+
 ## 3. Unity Catalog grants
 Grants on schemas, volumes and catalogs use a `grants` list with `principal` and `privileges` ([resources reference](https://docs.databricks.com/dev-tools/bundles/resources)).
 

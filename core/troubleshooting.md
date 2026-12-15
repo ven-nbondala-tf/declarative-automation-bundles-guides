@@ -77,6 +77,20 @@ A bound dashboard sits in a different folder than the bundle's, so the plan says
 ### `Warning: Generated configuration is not included in the bundle`
 `bundle generate` wrote a resource file that `include` does not match, so nothing is deployed. Add `resources/*.yml` to `include`.
 
+## Apps
+
+### `Error: cannot create resources.apps.<key>: App name must contain only lowercase letters, numbers, and dashes.`
+Use lowercase letters, numbers and dashes, 2 to 30 characters. `bundle validate` does not check the name, so it fails at deploy. See [apps](../apps/README.md#12-errors-we-hit).
+
+### `Error: Duplicate app source code path`
+Two apps in the bundle share one `source_code_path`. Give each app its own folder.
+
+### `Failed to create app <name>. An app with the same name already exists. (409 ALREADY_EXISTS)`
+A destroyed app is removed in the background, or the app exists and is not bound. Wait until `databricks apps list` no longer shows it, or run `bundle deployment bind` first.
+
+### `Error: Both source_code_path and git_source fields are set`
+Keep one of the two fields.
+
 ## Existing resources
 
 ### Deploying creates a second copy of a job you generated
