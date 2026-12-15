@@ -421,7 +421,7 @@ Workflow: `.github/workflows/pipelines-oauth-m2m.yml`. It runs on `workflow_disp
 Result (tested): the workflow ran validate, deploy, run and destroy, all four steps succeeded, the update ended `COMPLETED`, and destroy deleted the resources.
 
 ## 9. Deploy from GitHub with workload identity federation
-Workflow: `.github/workflows/pipelines-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, and the repository variables `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA`; no client secret. The federated identity needs the same grants on the schema as above. Setup of the federation policy: [auth](../auth/README.md).
+Databricks documents this as [OAuth token federation for GitHub Actions](https://docs.databricks.com/dev-tools/auth/provider-github): the CLI fetches a GitHub token and exchanges it for a Databricks token, so no Databricks secret is stored. A federation policy on the service principal must match the token's issuer, subject and audience. Workflow: `.github/workflows/pipelines-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, and the repository variables `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA`; no client secret. The federated identity needs the same grants on the schema as above. The policy values, and the error you get without a matching policy, are in [auth](../auth/README.md#workload-identity-federation-github-actions-without-a-stored-secret).
 
 ## 10. Check it worked
 `databricks bundle run numbers` prints the flow progress and ends with `Update <id> is COMPLETED.` Then query the table: `SELECT count(*) FROM <catalog>.<schema>.dab_pipelines_numbers` returns 5.

@@ -248,7 +248,7 @@ Workflow: `.github/workflows/apps-oauth-m2m.yml`. It runs on `workflow_dispatch`
 Result (tested): the workflow ran validate, deploy, run and destroy, all four steps succeeded, the app started, and destroy deleted it.
 
 ## 9. Deploy from GitHub with workload identity federation
-Workflow: `.github/workflows/apps-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID`; no client secret. Setup of the federation policy: [auth](../auth/README.md).
+Databricks documents this as [OAuth token federation for GitHub Actions](https://docs.databricks.com/dev-tools/auth/provider-github): the CLI fetches a GitHub token and exchanges it for a Databricks token, so no Databricks secret is stored. A federation policy on the service principal must match the token's issuer, subject and audience. Workflow: `.github/workflows/apps-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID`; no client secret. The policy values, and the error you get without a matching policy, are in [auth](../auth/README.md#workload-identity-federation-github-actions-without-a-stored-secret).
 
 ## 10. Check it worked
 `bundle run hello` ends with `App started successfully` and prints the URL. Read the state from the CLI:
