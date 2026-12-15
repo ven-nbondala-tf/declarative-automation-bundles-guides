@@ -1,9 +1,11 @@
 # The push trigger is added back after the first passing run.
 name: scope-test
 
-# Deploys the same bundle twice, one after the other: with a secret limited to the scopes
-# workspace,jobs, and with an all-apis secret as the control. Each leg writes a profile with the
-# scopes of its secret. Run it by hand.
+# Each leg writes a profile with the scopes of its leg and deploys one bundle, one leg after the other.
+# The first two legs deploy the one-job bundle with a secret limited to workspace,jobs and with an
+# all-apis secret as the control. The last three legs use the all-apis secret and request the scopes
+# in the profile, to find the smallest scopes for the pipelines, dashboards and apps bundles.
+# Run it by hand.
 on:
   workflow_dispatch:
 
@@ -25,11 +27,27 @@ jobs:
         include:
           - secret_name: DATABRICKS_CLIENT_SECRET_WORKSPACE_JOBS
             scopes: workspace,jobs
+            dir: experiments/scope-test
+            run_key: hello
           - secret_name: DATABRICKS_CLIENT_SECRET_ALL_APIS
             scopes: all-apis
+            dir: experiments/scope-test
+            run_key: hello
+          - secret_name: DATABRICKS_CLIENT_SECRET_ALL_APIS
+            scopes: workspace,pipelines
+            dir: pipelines
+            run_key: numbers
+          - secret_name: DATABRICKS_CLIENT_SECRET_ALL_APIS
+            scopes: workspace,dashboards,sql
+            dir: dashboards
+            run_key: ''
+          - secret_name: DATABRICKS_CLIENT_SECRET_ALL_APIS
+            scopes: workspace,apps
+            dir: apps
+            run_key: hello
     defaults:
       run:
-        working-directory: experiments/scope-test
+        working-directory: ${{ matrix.dir }}
     env:
       BUNDLE_VAR_suffix: ${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
@@ -69,12 +87,19 @@ jobs:
             val="${!v}"
             echo "$v set=$([ -n "$val" ] && echo yes || echo no) length=${#val}"
           done
+      - name: Set the catalog and schema for the pipelines bundle
+        if: matrix.dir == 'pipelines'
+        working-directory: .
+        run: |
+          echo "BUNDLE_VAR_catalog=${{ vars.DATABRICKS_CATALOG }}" >> "$GITHUB_ENV"
+          echo "BUNDLE_VAR_schema=${{ vars.DATABRICKS_SCHEMA }}" >> "$GITHUB_ENV"
       - name: Validate
         run: databricks bundle validate
       - name: Deploy
         run: databricks bundle deploy
       - name: Run
-        run: databricks bundle run hello
+        if: matrix.run_key != ''
+        run: databricks bundle run ${{ matrix.run_key }}
       - name: Destroy
         if: always()
         run: databricks bundle destroy --auto-approve
@@ -110,11 +135,31 @@ jobs:
           while IFS=$'\t' read -r id name; do
             databricks jobs delete "$id" && echo "removed job: $name"
           done < found-jobs.txt
+          echo "Pipelines with this run's suffix in the name:"
+          databricks pipelines list-pipelines -o json | jq -r --arg p "$RUN_PREFIX" '.[]? | select(.name | contains($p)) | "\(.pipeline_id)\t\(.name)"' > found-pipelines.txt
+          cut -f2 found-pipelines.txt
+          while IFS=$'\t' read -r id name; do
+            databricks pipelines delete "$id" && echo "removed pipeline: $name"
+          done < found-pipelines.txt
+          echo "Dashboards with this run's suffix in the name:"
+          databricks lakeview list -o json | jq -r --arg p "$RUN_PREFIX" '.[]? | select(.display_name | contains($p)) | "\(.dashboard_id)\t\(.display_name)"' > found-dashboards.txt
+          cut -f2 found-dashboards.txt
+          while IFS=$'\t' read -r id name; do
+            databricks lakeview trash "$id" && echo "removed dashboard: $name"
+          done < found-dashboards.txt
+          echo "Apps with this run's suffix in the name:"
+          databricks apps list -o json | jq -r --arg p "$RUN_PREFIX" '.[]? | select(.name | contains($p)) | .name' > found-apps.txt
+          cat found-apps.txt
+          while read -r name; do
+            databricks apps delete "$name" && echo "removed app: $name"
+          done < found-apps.txt
           echo "Bundle folders for this run's suffixes:"
           found=0
-          for d in $(databricks workspace list "$home/.bundle/dab-scope-test" -o json 2>/dev/null | jq -r --arg p "$RUN_PREFIX" '.[]? | .path | select(split("/")[-1] | startswith($p))'); do
-            found=1
-            echo "found: $(basename "$d")"
-            databricks workspace delete --recursive "$d" && echo "removed folder: $(basename "$d")"
+          for b in dab-scope-test dab-pipelines dab-dashboards dab-apps; do
+            for d in $(databricks workspace list "$home/.bundle/$b" -o json 2>/dev/null | jq -r --arg p "$RUN_PREFIX" '.[]? | .path | select(split("/")[-1] | startswith($p))'); do
+              found=1
+              echo "found: $b/$(basename "$d")"
+              databricks workspace delete --recursive "$d" && echo "removed folder: $b/$(basename "$d")"
+            done
           done
           [ "$found" = 1 ] || echo "none found"
