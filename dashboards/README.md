@@ -247,6 +247,7 @@ Why: validate checks the YAML and your access, plan shows what deploy will chang
 
 ## 8. Deploy from GitHub with OAuth machine-to-machine
 Workflow: `.github/workflows/dashboards-oauth-m2m.yml`. It runs on `workflow_dispatch` only, with `contents: read`, one deploy at a time, and always ends with destroy. Add the GitHub secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET`. The bundle needs no catalog or schema. The service principal needs `CAN_USE` on the warehouse the lookup names. Setup of the service principal: [auth](../auth/README.md).
+Result (tested): the workflow ran validate, deploy, summary and destroy, all four steps succeeded, and destroy deleted the dashboard.
 
 ## 9. Deploy from GitHub with workload identity federation
 Workflow: `.github/workflows/dashboards-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID`; no client secret. The federated identity needs the same warehouse permission as above. Setup of the federation policy: [auth](../auth/README.md).
