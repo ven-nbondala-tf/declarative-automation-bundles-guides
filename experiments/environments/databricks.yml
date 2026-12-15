@@ -3,6 +3,8 @@ bundle:
   name: dab-environments
 
 variables:
+  run_as_sp:
+    description: Application ID of the service principal that runs prod. Set per target.
   suffix:
     description: Short unique text added to names so repeated runs do not collide.
     default: demo
@@ -11,9 +13,6 @@ variables:
     default: workspace
   schema:
     description: Existing schema for the target. Each target sets its own value.
-  run_as_sp:
-    description: Application ID of the service principal that runs prod. Only prod uses it.
-    default: ""
 
 include:
   - resources/*.yml
@@ -28,6 +27,7 @@ targets:
     default: true
     variables:
       schema: dev_env
+      run_as_sp: unused
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/dev-${var.suffix}
 
@@ -35,6 +35,7 @@ targets:
     mode: production
     variables:
       schema: staging_env
+      run_as_sp: unused
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/staging-${var.suffix}
     run_as:
@@ -54,6 +55,9 @@ targets:
     mode: production
     variables:
       schema: prod_env
+      run_as_sp:
+        lookup:
+          service_principal: dab-environments-prod-sp
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod-${var.suffix}
     run_as:

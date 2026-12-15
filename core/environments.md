@@ -14,8 +14,7 @@ variables:
   schema:
     description: Existing schema for the target. Each target sets its own value.
   run_as_sp:
-    description: Application ID of the service principal that runs prod. Only prod uses it.
-    default: ""
+    description: Application ID of the service principal that runs prod. Set per target.
 
 targets:
   dev:
@@ -23,6 +22,7 @@ targets:
     default: true
     variables:
       schema: dev_env
+      run_as_sp: unused
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/dev-${var.suffix}
 
@@ -30,6 +30,7 @@ targets:
     mode: production
     variables:
       schema: staging_env
+      run_as_sp: unused
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/staging-${var.suffix}
     run_as:
@@ -49,6 +50,9 @@ targets:
     mode: production
     variables:
       schema: prod_env
+      run_as_sp:
+        lookup:
+          service_principal: dab-environments-prod-sp
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod-${var.suffix}
     run_as:
@@ -81,6 +85,17 @@ The job is defined once in `resources/report.yml` and takes `catalog` and `schem
 All three targets were deployed with `bundle deploy -t <target>`, the job ran in each (`TERMINATED SUCCESS`), and each target was destroyed. The notebook printed the catalog and schema it received, so the per-target variables took effect.
 
 Give each target its own `root_path`, so each environment keeps its own deployed files and state.
+
+## A variable that only prod needs (tested)
+Declaring `run_as_sp` with no default and giving it a value only in `targets.prod.variables` does not work in two ways:
+- Dev and staging fail validation, because every declared variable needs a value in the target you select: `Error: no value assigned to required variable run_as_sp`.
+- Declaring the variable only inside `targets.prod.variables` fails: `failed to perform target override for target=prod: variable run_as_sp is not defined but is assigned a value`.
+
+The pattern used above works: declare the variable at the top level with no default, set a placeholder in the targets that do not use it, and resolve it in prod with a lookup by name. All three targets validate. With the principal missing, prod stops before anything deploys:
+```
+Error: failed to resolve service-principal: dab-environments-prod-sp, err: service principal named "dab-environments-prod-sp" does not exist
+```
+With the principal present, prod validated and deployed, and the job's `run_as` was that principal. The repository holds a name, not an application ID. There is no empty default, so a missing production value cannot deploy silently.
 
 ## Prepare the production service principal (tested)
 The first production run as a test service principal failed in two ways before it passed:
@@ -123,7 +138,6 @@ jobs:
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
       DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
       DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
-      BUNDLE_VAR_run_as_sp: ${{ secrets.PROD_RUN_AS_SP }}
     steps:
       - uses: actions/checkout@<sha>
       - uses: databricks/setup-cli@<sha>

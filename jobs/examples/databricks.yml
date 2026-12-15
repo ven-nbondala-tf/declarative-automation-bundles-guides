@@ -14,8 +14,7 @@ variables:
     description: Address for failure emails. Set it with BUNDLE_VAR_notify_email.
 
   run_as_sp:
-    description: Application ID of the service principal that runs the production jobs. Only the prod target uses it.
-    default: ""
+    description: Application ID of the service principal that runs the production jobs. Set per target.
 
 include:
   - resources/*.yml
@@ -29,17 +28,21 @@ artifacts:
 sync:
   exclude:
     - README.md
-    - wheel/build/**
-    - wheel/src/*.egg-info/**
 
 targets:
   dev:
     mode: development
     default: true
+    variables:
+      run_as_sp: unused
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${var.suffix}
   prod:
     mode: production
+    variables:
+      run_as_sp:
+        lookup:
+          service_principal: dab-jobs-examples-prod-sp
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod-${var.suffix}
     run_as:
@@ -53,6 +56,8 @@ targets:
   # For a quick personal test of production mode, without a service principal.
   prod_personal:
     mode: production
+    variables:
+      run_as_sp: unused
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod-personal-${var.suffix}
     run_as:

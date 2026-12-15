@@ -612,6 +612,10 @@ Production: a service principal runs the jobs (tested). Production mode needs `r
 targets:
   prod:
     mode: production
+    variables:
+      run_as_sp:
+        lookup:
+          service_principal: dab-jobs-examples-prod-sp
     run_as:
       service_principal_name: ${var.run_as_sp}
     permissions:
@@ -620,7 +624,7 @@ targets:
       - service_principal_name: ${var.run_as_sp}
         level: CAN_VIEW
 ```
-With this target the deploying user stayed creator and `IS_OWNER` and the service principal was `run_as`; a job that ran as the principal ended `TERMINATED SUCCESS`. The principal first failed with `The user '<application-id>' does not have access to Databricks Workspace.` until it was added to the workspace.
+The variable `run_as_sp` is declared at the top level without a default, and each other target sets it to a placeholder. A lookup finds the principal by name, so the repository holds no application ID, and a deploy to prod stops with `failed to resolve service-principal` if the principal does not exist. With this target the deploying user stayed creator and `IS_OWNER` and the service principal was `run_as`; a job that ran as the principal ended `TERMINATED SUCCESS`. The principal first failed with `The user '<application-id>' does not have access to Databricks Workspace.` until it was added to the workspace.
 
 For a quick personal test of production mode, without a service principal (tested):
 ```yaml

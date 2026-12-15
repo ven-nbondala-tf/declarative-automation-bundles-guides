@@ -16,5 +16,5 @@ databricks bundle destroy --auto-approve
 
 - The `reliability` job fails on purpose.
 - The `wheel` job needs the wheel built on deploy. Make `python -m build --wheel` work in your shell first: `python3 -m venv .venv && .venv/bin/pip install build`, then put `.venv/bin` first in `PATH`.
-- Targets: `dev` (default), `prod` (runs as a service principal: set `BUNDLE_VAR_run_as_sp` to its application ID) and `prod_personal` (runs as you, for a quick test of production mode).
+- Targets: `dev` (default), `prod` (runs as the service principal named `dab-jobs-examples-prod-sp`, which a variable lookup resolves to its application ID) and `prod_personal` (runs as you, for a quick test of production mode).
 - Other jobs: `dependencies`, `performance`, `notifications`, and the trigger jobs, which deploy paused.
