@@ -2,7 +2,7 @@
 
 Tested with Databricks CLI 1.31.0.
 
-This is the complete guide to Lakeflow Jobs in a bundle (formerly Databricks Asset Bundles). It starts with one realistic job you can deploy as it is, then covers every option worth knowing, each with YAML, when to use it and whether it was tested. Every field the `jobs` resource accepts is listed in [REFERENCE.md](REFERENCE.md).
+This is the complete guide to Lakeflow Jobs in a bundle (formerly Databricks Asset Bundles). It starts with one realistic job you can deploy as it is, then covers every option worth knowing, each with YAML, why you would use it and a link to the documentation. Every field the `jobs` resource accepts is listed in [REFERENCE.md](REFERENCE.md).
 
 ## 1. What it deploys
 The main bundle in this folder creates one job with two tasks: a Python script writes an `orders` table into a schema you already have, and a notebook reads it back and checks the row count. Both run on serverless compute. `bundle destroy` removes the job. It does not drop the `orders` table, so drop it yourself when you are done: `DROP TABLE <catalog>.<schema>.orders`.
@@ -117,14 +117,13 @@ resources:
 - `notebook_task.base_parameters`: values for the notebook's widgets.
 - Paths such as `../src/write_orders.py` are relative to the YAML file that contains them, not to `databricks.yml`.
 
-Result on CLI 1.31.0: validate without `catalog` or `schema` stops with `Error: no value assigned to required variable <name>` (it names one missing variable at a time). With both set, deploy creates the job, the run ends `TERMINATED SUCCESS`, and the schema holds `orders` with 3 rows (the `read_orders` task asserts it). Destroy deleted the job and left the table, as expected. Tested.
+Result on CLI 1.31.0: validate without `catalog` or `schema` stops with `Error: no value assigned to required variable <name>` (it names one missing variable at a time). With both set, deploy creates the job, the run ends `TERMINATED SUCCESS`, and the schema holds `orders` with 3 rows (the `read_orders` task asserts it). Destroy deleted the job and left the table, as expected.
 
 ## 5. Options you need most often
-Each block below is copied from [examples/](examples/), where it was deployed. A heading marked "(tested)" also ran.
+Blocks under a heading marked "(tested)" are copied from [examples/](examples/), where they were deployed on CLI 1.31.0. The other blocks come from the linked documentation.
 
-### Task types
-Why: pick the task that matches the code you have. One job in the example bundle runs all of them and ended `TERMINATED SUCCESS`. Tested.
-- Notebook, Python script, SQL file, pipeline, for each, condition, run job: see the file below. Docs: [task types](https://docs.databricks.com/dev-tools/bundles/job-task-types), [configure a task](https://docs.databricks.com/jobs/configure-task), [for each](https://docs.databricks.com/jobs/for-each), [condition tasks](https://docs.databricks.com/jobs/conditional-tasks), [pipeline task](https://docs.databricks.com/jobs/pipeline), [SQL task](https://docs.databricks.com/jobs/sql), [Python script](https://docs.databricks.com/jobs/python-script).
+### Task types (tested)
+Your nightly load starts with a notebook, cleans data with a SQL file, refreshes a pipeline and calls a second job, so each step needs its own task type. One job in the example bundle runs all of them and ended `TERMINATED SUCCESS`. Docs: [task types](https://docs.databricks.com/dev-tools/bundles/job-task-types), [configure a task](https://docs.databricks.com/jobs/configure-task), [for each](https://docs.databricks.com/jobs/for-each), [condition tasks](https://docs.databricks.com/jobs/conditional-tasks), [pipeline task](https://docs.databricks.com/jobs/pipeline), [SQL task](https://docs.databricks.com/jobs/sql), [Python script](https://docs.databricks.com/jobs/python-script).
 
 ```yaml
 resources:
@@ -209,14 +208,14 @@ resources:
             job_id: ${resources.jobs.child.id}
 ```
 
-Notes from the test:
+Notes from the run:
 - A SQL task needs a warehouse. A `lookup` on the warehouse name returned its ID.
 - `condition_task` outputs `true` or `false`; downstream tasks pick one with `depends_on.outcome`.
 - `run_job_task.job_id` takes `${resources.jobs.child.id}`, so the bundle controls the child.
 - The pipeline in this example gets its own schema. Destroy keeps the tables of a deleted pipeline, and a new pipeline writing the same table fails until you release it ([finding](../pipelines/README.md#errors-we-hit)).
 
-### Retries, timeouts, run_if, health, concurrency and queue
-Why: make a job survive a flaky step, stop a runaway task, alert on long runs and control overlapping runs. Tested: deployed and run on CLI 1.31.0. Docs: [run if](https://docs.databricks.com/jobs/run-if), [retries](https://docs.databricks.com/jobs/repair-job-failures), [settings](https://docs.databricks.com/jobs/settings).
+### Retries, timeouts, run_if, health, concurrency and queue (tested)
+A step calls an API that fails now and then, and a cleanup step must run whatever happens. Retries absorb the flaky call, timeouts stop a runaway task, and `run_if` lets the cleanup run after a failure. Docs: [run if](https://docs.databricks.com/jobs/run-if), [retries](https://docs.databricks.com/jobs/repair-job-failures), [settings](https://docs.databricks.com/jobs/settings).
 
 ```yaml
 resources:
@@ -256,10 +255,10 @@ resources:
             notebook_path: ../src/hello.py
 ```
 
-Result: the failing task `flaky` ran twice (attempt 0 and 1, `max_retries: 1`). `cleanup` with `run_if: ALL_DONE` ran and succeeded. `only_on_success` with `run_if: ALL_SUCCESS` was skipped (`UPSTREAM_FAILED`). The health rule, the 1800 second job timeout and the 300 second task timeout were saved on the job and not triggered. `max_concurrent_runs: 2` and `queue.enabled: true` were saved as set. We also saw that a job without these settings still shows `queue.enabled: true` and `max_concurrent_runs: 4` after deploy.
+The failing task `flaky` ran twice, attempt 0 and attempt 1, because `max_retries` is 1. `cleanup` with `run_if: ALL_DONE` ran and succeeded, and `only_on_success` with `run_if: ALL_SUCCESS` was skipped with `UPSTREAM_FAILED`. The health rule, the 1800 second job timeout and the 300 second task timeout were saved on the job and never triggered. `max_concurrent_runs: 2` and `queue.enabled: true` were saved as set. A job without these settings still shows `queue.enabled: true` and `max_concurrent_runs: 4` after deploy.
 
-### Environments on serverless
-Why: serverless jobs pick their Python version and libraries through an environment version, not a cluster. Tested: `environment_version: "4"` for Python script tasks. Notebook tasks ran without an `environments` block. Docs: [environment versions](https://docs.databricks.com/release-notes/serverless/environment-version/), [serverless dependencies](https://docs.databricks.com/compute/serverless/dependencies).
+### Environments on serverless (tested)
+Your Python script needs a known Python version and a fixed set of libraries, and serverless has no cluster to configure, so you pick an environment version. `environment_version: "4"` worked for Python script tasks, and notebook tasks ran without an `environments` block. Docs: [environment versions](https://docs.databricks.com/release-notes/serverless/environment-version/), [serverless dependencies](https://docs.databricks.com/compute/serverless/dependencies).
 
 ```yaml
 environments:
@@ -268,8 +267,104 @@ environments:
       environment_version: "4"
 ```
 
-### Parameters, task parameters and dynamic value references
-Why: pass values without editing code. Job parameters apply to the whole job; `base_parameters` and task `parameters` apply to one task. Tested. Docs: [parameters](https://docs.databricks.com/jobs/parameters), [dynamic value references](https://docs.databricks.com/jobs/dynamic-value-references), [task values](https://docs.databricks.com/jobs/task-values).
+### Serverless dependencies from PyPI (tested)
+Your script formats a table with a package that is not preinstalled, so you list it in the environment. The `dependencies` list takes pip requirements, and the task printed the formatted table. Docs: [serverless dependencies](https://docs.databricks.com/compute/serverless/dependencies).
+
+```yaml
+environments:
+  - environment_key: with_tabulate
+    spec:
+      environment_version: "4"
+      dependencies:
+        - tabulate
+tasks:
+  - task_key: table
+    environment_key: with_tabulate
+    spark_python_task:
+      python_file: ../src/deps_script.py
+```
+
+### Python wheel task with an artifact (tested)
+Your team keeps shared code in a package, and the job should run the version in the repository, not one someone uploaded by hand. The `artifacts` section builds the wheel on deploy, and the environment installs it from the local path. The run printed `hello bundles from dab_wheel 0.1.0`. The build command must run in your shell, here `python -m build --wheel` with the `build` package installed. Docs: [Python wheel](https://docs.databricks.com/dev-tools/bundles/python-wheel), [artifacts](https://docs.databricks.com/dev-tools/bundles/settings).
+
+```yaml
+# databricks.yml
+artifacts:
+  dab_wheel:
+    type: whl
+    path: ./wheel
+    build: python -m build --wheel
+```
+```yaml
+# resources/serverless_options.yml
+resources:
+  jobs:
+    wheel:
+      name: dab-jobs-examples-wheel-${var.suffix}
+      environments:
+        - environment_key: with_wheel
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ../wheel/dist/*.whl
+      tasks:
+        - task_key: run_wheel
+          environment_key: with_wheel
+          python_wheel_task:
+            package_name: dab_wheel
+            entry_point: main
+            parameters: ["bundles"]
+```
+The package is in [examples/wheel](examples/wheel/pyproject.toml); `main` is a console script that `entry_point` names.
+
+### Classic compute: job clusters and new_cluster
+Your job needs a GPU, a custom init script or a specific Spark configuration that serverless does not offer, so it runs on a cluster the job creates for each run. Define the cluster once under `job_clusters` and share it between tasks, or give one task its own `new_cluster`. Libraries attach to the task. Docs: [job compute](https://docs.databricks.com/jobs/compute), [task types and cluster keys](https://docs.databricks.com/dev-tools/bundles/job-task-types), [compute configuration](https://docs.databricks.com/compute/configure).
+
+```yaml
+resources:
+  jobs:
+    classic:
+      name: classic-compute-job
+      job_clusters:
+        - job_cluster_key: shared
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            node_type_id: <node-type>
+            num_workers: 2
+      tasks:
+        - task_key: shared_cluster_task
+          job_cluster_key: shared
+          notebook_task:
+            notebook_path: ../src/hello.py
+          libraries:
+            - pypi:
+                package: tabulate
+        - task_key: own_cluster_task
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            node_type_id: <node-type>
+            num_workers: 1
+          notebook_task:
+            notebook_path: ../src/hello.py
+```
+
+### performance_target for serverless jobs (tested)
+A job that feeds a morning report can start slower and cost less, while a job a person waits for should start fast. `performance_target: STANDARD` trades start-up time for cost; `PERFORMANCE_OPTIMIZED` is the faster option. The job deployed and ran with `STANDARD`, and the saved job showed `performance_target = STANDARD`. Docs: [serverless jobs](https://docs.databricks.com/jobs/run-serverless-jobs).
+
+```yaml
+resources:
+  jobs:
+    performance:
+      name: dab-jobs-examples-performance-${var.suffix}
+      performance_target: STANDARD
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ../src/hello.py
+```
+
+### Parameters, task parameters and dynamic value references (tested)
+The same job runs for several regions, and a downstream task needs a value from an upstream one. Job parameters apply to the whole job; `base_parameters` and task `parameters` apply to one task. Docs: [parameters](https://docs.databricks.com/jobs/parameters), [dynamic value references](https://docs.databricks.com/jobs/dynamic-value-references), [task values](https://docs.databricks.com/jobs/task-values).
 
 ```yaml
 resources:
@@ -295,33 +390,59 @@ resources:
               region: "{{job.parameters.region}}"
 ```
 
-Result: the consumer received `rows=42` from the producer task value, plus the run ID, the job ID and the job parameter `region=north`.
+The consumer received `rows=42` from the producer task value, plus the run ID, the job ID and the job parameter `region=north`.
 
-### Notifications
-Why: get told when a run fails. Tested: deployed and saved on the job; no mail was sent because the run succeeded. Docs: [notifications](https://docs.databricks.com/jobs/notifications).
+### Notifications (tested)
+You want an email when the nightly job fails, and a different alert when one important task fails. Use `notification_settings` to say which runs count and `email_notifications` for the addresses; the same two keys work per task. Docs: [notifications](https://docs.databricks.com/jobs/notifications).
 
 ```yaml
 resources:
   jobs:
     notifications:
       name: dab-jobs-examples-notifications-${var.suffix}
-      email_notifications:
-        on_failure:
-          - ${var.notify_email}
-        no_alert_for_skipped_runs: true
       notification_settings:
         no_alert_for_skipped_runs: true
         no_alert_for_canceled_runs: true
+      email_notifications:
+        on_failure:
+          - ${var.notify_email}
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ../src/hello.py
+        - task_key: per_task
+          depends_on:
+            - task_key: hello
+          email_notifications:
+            on_failure:
+              - ${var.notify_email}
+          notification_settings:
+            no_alert_for_skipped_runs: true
+          notebook_task:
+            notebook_path: ../src/hello.py
+```
+
+Set the address with `BUNDLE_VAR_notify_email=<address>`. The job and the per-task settings deployed, and no mail was sent because the run succeeded. Alert skipping is set in `notification_settings`; the older `email_notifications.no_alert_for_skipped_runs` is deprecated.
+
+### Webhook notifications
+Your team reads alerts in a chat tool, so failures should go to a notification destination instead of an inbox. An admin creates the destination once in the workspace, and the job refers to its ID. Docs: [notification destinations](https://docs.databricks.com/admin/workspace-settings/notification-destinations), [job notifications](https://docs.databricks.com/jobs/notifications).
+
+```yaml
+resources:
+  jobs:
+    with_webhook:
+      name: job-with-webhook
+      webhook_notifications:
+        on_failure:
+          - id: <notification-destination-id>
       tasks:
         - task_key: hello
           notebook_task:
             notebook_path: ../src/hello.py
 ```
 
-Replace `you@example.com` with your address through `BUNDLE_VAR_notify_email`.
-
-### Schedule, trigger and continuous
-Why: start a job on time, when data changes, or all the time. A job can use only one of these. Tested: all four deployed with `pause_status: PAUSED` and were not fired. Docs: [schedules](https://docs.databricks.com/jobs/scheduled), [table update triggers](https://docs.databricks.com/jobs/trigger-table-update), [file arrival triggers](https://docs.databricks.com/jobs/file-arrival-triggers), [continuous jobs](https://docs.databricks.com/jobs/continuous).
+### Schedule, trigger, file arrival and continuous (tested)
+A report must be ready at 6 am, another job should run when new data lands, and a third should never stop. A job can use only one of schedule, trigger or continuous. All five jobs below deployed with `pause_status: PAUSED` and were not fired. The file arrival trigger watches a volume path, so the example bundle creates a volume. Docs: [schedules](https://docs.databricks.com/jobs/scheduled), [table update triggers](https://docs.databricks.com/jobs/trigger-table-update), [file arrival triggers](https://docs.databricks.com/jobs/file-arrival-triggers), [continuous jobs](https://docs.databricks.com/jobs/continuous).
 
 ```yaml
 resources:
@@ -370,12 +491,67 @@ resources:
         - task_key: hello
           notebook_task:
             notebook_path: ../src/hello.py
+
+    on_file_arrival:
+      name: dab-jobs-examples-file-arrival-${var.suffix}
+      trigger:
+        pause_status: PAUSED
+        file_arrival:
+          url: /Volumes/workspace/${resources.schemas.examples.name}/${resources.volumes.inbox.name}/
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ../src/hello.py
+
+  volumes:
+    inbox:
+      catalog_name: workspace
+      schema_name: ${resources.schemas.examples.name}
+      name: inbox
 ```
 
 Development mode pauses schedules and triggers anyway. Set `pause_status: UNPAUSED` on purpose in production.
 
-### git_source or workspace source
-Why: run code straight from a Git repository instead of the uploaded bundle files. Tested: a job with `git_source` and `source: GIT` ran `TERMINATED SUCCESS` with a notebook that exists on the branch. The path below exists on `main` after this repository is pushed. Docs: [job settings](https://docs.databricks.com/jobs/settings).
+### dbt task
+Your analytics team keeps a dbt project and wants it to run on a warehouse as one step of a job. The task lists the dbt commands and the warehouse, and the environment or library supplies `dbt-databricks`. Docs: [dbt task](https://docs.databricks.com/jobs/dbt), [task types](https://docs.databricks.com/dev-tools/bundles/job-task-types).
+
+```yaml
+resources:
+  jobs:
+    my-dbt-job:
+      name: my-dbt-job
+      tasks:
+        - task_key: my-dbt-task
+          dbt_task:
+            commands:
+              - 'dbt deps'
+              - 'dbt seed'
+              - 'dbt run'
+            project_directory: /Users/<user>/Testing
+            warehouse_id: <warehouse-id>
+          libraries:
+            - pypi:
+                package: 'dbt-databricks>=1.0.0,<2.0.0'
+```
+
+### JAR task
+Your service is written in Scala or Java and ships as a JAR, so the job runs its main class. The JAR lives in a Unity Catalog volume and attaches as a library. Docs: [JAR jobs](https://docs.databricks.com/jobs/jar), [task types](https://docs.databricks.com/dev-tools/bundles/job-task-types).
+
+```yaml
+resources:
+  jobs:
+    my-jar-job:
+      name: my-jar-job
+      tasks:
+        - task_key: my-jar-task
+          spark_jar_task:
+            main_class_name: org.example.com.Main
+          libraries:
+            - jar: /Volumes/<catalog>/<schema>/<volume>/my-project-0.1.0-SNAPSHOT.jar
+```
+
+### git_source or workspace source (tested)
+Your code is reviewed in Git and the job should always run the branch, not a copy someone uploaded. A job with `git_source` and `source: GIT` ran `TERMINATED SUCCESS` with a notebook that exists on the branch. Docs: [job settings](https://docs.databricks.com/jobs/settings).
 
 ```yaml
 resources:
@@ -395,8 +571,8 @@ resources:
 
 If the notebook does not exist on the branch, the run fails, see [Errors we hit](#12-errors-we-hit).
 
-### The job_run resource
-Why: run a job as part of the deploy, for example a one-time load. Tested: deploy ran the child job once and printed `Output from job_runs.run_child_on_deploy: ... SUCCESS`. The docs list `job_runs` as a direct-engine resource ([engines](../core/engines.md)).
+### The job_run resource (tested)
+You need a one-time backfill after the first deploy. The `job_runs` resource runs a job as part of the deploy; the deploy printed `Output from job_runs.run_child_on_deploy: ... SUCCESS`. The docs list `job_runs` as a direct-engine resource ([engines](../core/engines.md)).
 
 ```yaml
 resources:
@@ -408,7 +584,7 @@ resources:
 ## 6. Permissions for this object
 Job permission levels from the [permissions page](https://docs.databricks.com/dev-tools/bundles/permissions): `CAN_MANAGE`, `CAN_MANAGE_RUN`, `CAN_VIEW`, `IS_OWNER`. Top-level `permissions` accept `CAN_VIEW`, `CAN_MANAGE` and `CAN_RUN`. Tested with two test service principals that have no credentials ([experiments/permissions-test](../experiments/permissions-test/README.md)).
 
-Per-job permissions:
+Per-job permissions (tested):
 ```yaml
 resources:
   jobs:
@@ -421,20 +597,35 @@ resources:
         - service_principal_name: ${var.sp_b}
           level: CAN_MANAGE_RUN
 ```
-The permissions API showed `CAN_VIEW` and `CAN_MANAGE_RUN` on those jobs. Tested.
+The permissions API showed `CAN_VIEW` and `CAN_MANAGE_RUN` on those jobs.
 
-Top-level permissions:
+Top-level permissions (tested):
 ```yaml
 permissions:
   - service_principal_name: ${var.sp_b}
     level: ${var.top_level}
 ```
-On a job without its own entry, top-level `CAN_VIEW`, `CAN_RUN` and `CAN_MANAGE` appeared as `CAN_VIEW`, `CAN_MANAGE_RUN` and `CAN_MANAGE`. A job that lists the same principal itself keeps its own level. Tested.
+On a job without its own entry, top-level `CAN_VIEW`, `CAN_RUN` and `CAN_MANAGE` appeared as `CAN_VIEW`, `CAN_MANAGE_RUN` and `CAN_MANAGE`. A job that lists the same principal itself keeps its own level.
 
-Owner, creator and run_as: in development and in production mode the deploying user is `IS_OWNER`, the creator and the `run_as` user; the `admins` group has `CAN_MANAGE (inherited)`. Production mode needs `run_as` and `permissions`, as in:
+Production: a service principal runs the jobs (tested). Production mode needs `run_as` and `permissions`. A service principal as `run_as` keeps runs independent of any person. The deploying user needs the Service Principal User role on it, and the principal needs access to the workspace and to the data the job reads ([how to grant the role](../core/permissions.md#run_as-a-service-principal-the-403-and-the-fix), [roles page](https://docs.databricks.com/security/auth/access-control/service-principal-acl)).
 ```yaml
 targets:
   prod:
+    mode: production
+    run_as:
+      service_principal_name: ${var.run_as_sp}
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE
+      - service_principal_name: ${var.run_as_sp}
+        level: CAN_VIEW
+```
+With this target the deploying user stayed creator and `IS_OWNER` and the service principal was `run_as`; a job that ran as the principal ended `TERMINATED SUCCESS`. The principal first failed with `The user '<application-id>' does not have access to Databricks Workspace.` until it was added to the workspace.
+
+For a quick personal test of production mode, without a service principal (tested):
+```yaml
+targets:
+  prod_personal:
     mode: production
     run_as:
       user_name: ${workspace.current_user.userName}
@@ -442,9 +633,7 @@ targets:
       - user_name: ${workspace.current_user.userName}
         level: CAN_MANAGE
 ```
-Tested.
-
-`run_as` set to a service principal fails with `403 PERMISSION_DENIED` ("must have 'servicePrincipal.user' role on the service principal") until your user has the Service Principal User role on it. After granting it ([how](../core/permissions.md#run_as-a-service-principal-the-403-and-the-fix)) the job deployed in development and production mode: creator and `IS_OWNER` stayed the deploying user, `run_as` was the service principal. Tested.
+Both targets are in [examples/databricks.yml](examples/databricks.yml). In development and production mode the deploying user is `IS_OWNER` and the creator, and the `admins` group has `CAN_MANAGE (inherited)`.
 
 ## 7. Deploy from your machine
 ```bash
@@ -501,6 +690,8 @@ Destroy deletes the job and the uploaded files. The `orders` table stays; drop i
   Otherwise, use a different table name in this pipeline, or drop `workspace`.`default`.`<table>` if you no longer need its data.
   ```
   Fix: run the `ALTER` from the message with the new pipeline ID ([Move tables between pipelines](https://docs.databricks.com/ldp/move-table)), or give the pipeline its own schema, as the example does. Tested: the `ALTER` succeeded and the next run passed.
+- A variable with no default that nothing sets stops validate: `Error: no value assigned to required variable <name>`. Set it with `--var` or `BUNDLE_VAR_<name>`.
+- A service principal as `run_as` can fail twice: with `403 PERMISSION_DENIED ... must have 'servicePrincipal.user' role` until you hold that role on it, and with `The user '<application-id>' does not have access to Databricks Workspace.` until it is added to the workspace. See [troubleshooting](../core/troubleshooting.md).
 - `sync.exclude` patterns that match no file print `Warning: Pattern <name> does not match any files`. List only files that exist.
 
 ## 13. References

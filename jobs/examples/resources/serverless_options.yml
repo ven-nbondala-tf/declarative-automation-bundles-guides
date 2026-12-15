@@ -1,0 +1,39 @@
+resources:
+  jobs:
+    dependencies:
+      name: dab-jobs-examples-dependencies-${var.suffix}
+      environments:
+        - environment_key: with_tabulate
+          spec:
+            environment_version: "4"
+            dependencies:
+              - tabulate
+      tasks:
+        - task_key: table
+          environment_key: with_tabulate
+          spark_python_task:
+            python_file: ../src/deps_script.py
+
+    performance:
+      name: dab-jobs-examples-performance-${var.suffix}
+      performance_target: STANDARD
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ../src/hello.py
+
+    wheel:
+      name: dab-jobs-examples-wheel-${var.suffix}
+      environments:
+        - environment_key: with_wheel
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ../wheel/dist/*.whl
+      tasks:
+        - task_key: run_wheel
+          environment_key: with_wheel
+          python_wheel_task:
+            package_name: dab_wheel
+            entry_point: main
+            parameters: ["bundles"]

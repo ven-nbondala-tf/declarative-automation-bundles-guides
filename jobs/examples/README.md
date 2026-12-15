@@ -8,9 +8,13 @@ One small job per option from the [jobs guide](../README.md). Deploy the whole b
 cd jobs/examples
 export DATABRICKS_CONFIG_PROFILE=<profile>
 export BUNDLE_VAR_suffix=<suffix>
+export BUNDLE_VAR_notify_email=<your address>
 databricks bundle deploy
 databricks bundle run task_types
 databricks bundle destroy --auto-approve
 ```
 
-Set `BUNDLE_VAR_notify_email` to your address if you want failure emails. The `reliability` job fails on purpose.
+- The `reliability` job fails on purpose.
+- The `wheel` job needs the wheel built on deploy. Make `python -m build --wheel` work in your shell first: `python3 -m venv .venv && .venv/bin/pip install build`, then put `.venv/bin` first in `PATH`.
+- Targets: `dev` (default), `prod` (runs as a service principal: set `BUNDLE_VAR_run_as_sp` to its application ID) and `prod_personal` (runs as you, for a quick test of production mode).
+- Other jobs: `dependencies`, `performance`, `notifications`, and the trigger jobs, which deploy paused.

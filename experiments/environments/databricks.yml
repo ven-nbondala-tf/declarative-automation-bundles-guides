@@ -1,0 +1,72 @@
+# One bundle, three targets: dev, staging and prod.
+bundle:
+  name: dab-environments
+
+variables:
+  suffix:
+    description: Short unique text added to names so repeated runs do not collide.
+    default: demo
+  catalog:
+    description: Unity Catalog catalog for the target.
+    default: workspace
+  schema:
+    description: Existing schema for the target. Each target sets its own value.
+  run_as_sp:
+    description: Application ID of the service principal that runs prod. Only prod uses it.
+    default: ""
+
+include:
+  - resources/*.yml
+
+sync:
+  exclude:
+    - README.md
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      schema: dev_env
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/dev-${var.suffix}
+
+  staging:
+    mode: production
+    variables:
+      schema: staging_env
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/staging-${var.suffix}
+    run_as:
+      user_name: ${workspace.current_user.userName}
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE
+    resources:
+      jobs:
+        report:
+          schedule:
+            quartz_cron_expression: "0 0 5 * * ?"
+            timezone_id: UTC
+            pause_status: PAUSED
+
+  prod:
+    mode: production
+    variables:
+      schema: prod_env
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod-${var.suffix}
+    run_as:
+      service_principal_name: ${var.run_as_sp}
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE
+      - service_principal_name: ${var.run_as_sp}
+        level: CAN_VIEW
+    resources:
+      jobs:
+        report:
+          schedule:
+            quartz_cron_expression: "0 0 6 * * ?"
+            timezone_id: UTC
+            pause_status: UNPAUSED

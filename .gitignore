@@ -3,3 +3,7 @@
 _local/
 node_modules/
 .DS_Store
+.venv/
+dist/
+build/
+*.egg-info/

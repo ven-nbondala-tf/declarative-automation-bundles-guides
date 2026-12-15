@@ -1,0 +1,16 @@
+resources:
+  jobs:
+    report:
+      name: dab-environments-report-${var.suffix}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+      tasks:
+        - task_key: report
+          notebook_task:
+            notebook_path: ../src/report.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"

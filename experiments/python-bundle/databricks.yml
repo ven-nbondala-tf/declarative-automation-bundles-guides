@@ -1,0 +1,28 @@
+# The jobs example from ../../jobs, with the job defined in Python instead of YAML.
+bundle:
+  name: dab-python-jobs
+
+variables:
+  suffix:
+    description: Short unique text added to names so repeated runs do not collide.
+    default: demo
+  catalog:
+    description: Unity Catalog catalog of an existing schema.
+  schema:
+    description: Existing Unity Catalog schema the job writes to.
+
+python:
+  venv_path: .venv
+  resources:
+    - "resources:load_resources"
+
+sync:
+  exclude:
+    - README.md
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${var.suffix}

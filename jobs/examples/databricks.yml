@@ -11,15 +11,26 @@ variables:
     lookup:
       warehouse: Serverless Starter Warehouse
   notify_email:
-    description: Address for failure emails. Replace it with your own.
-    default: you@example.com
+    description: Address for failure emails. Set it with BUNDLE_VAR_notify_email.
+
+  run_as_sp:
+    description: Application ID of the service principal that runs the production jobs. Only the prod target uses it.
+    default: ""
 
 include:
   - resources/*.yml
 
+artifacts:
+  dab_wheel:
+    type: whl
+    path: ./wheel
+    build: python -m build --wheel
+
 sync:
   exclude:
     - README.md
+    - wheel/build/**
+    - wheel/src/*.egg-info/**
 
 targets:
   dev:
@@ -31,6 +42,19 @@ targets:
     mode: production
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod-${var.suffix}
+    run_as:
+      service_principal_name: ${var.run_as_sp}
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE
+      - service_principal_name: ${var.run_as_sp}
+        level: CAN_VIEW
+
+  # For a quick personal test of production mode, without a service principal.
+  prod_personal:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod-personal-${var.suffix}
     run_as:
       user_name: ${workspace.current_user.userName}
     permissions:

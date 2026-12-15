@@ -81,6 +81,37 @@ mindmap
 
 Open the [interactive map](https://ven-nbondala-tf.github.io/declarative-automation-bundles-guides/) to click through each part and jump to its guide.
 
+## Your first bundle in 5 minutes
+
+This is the shortest path from nothing to a running job. It uses the default Python template that ships with the CLI and ran on CLI 1.31.0.
+
+1. Sign in once ([auth](auth/README.md)):
+   ```bash
+   databricks auth login --host <workspace-url>
+   ```
+2. Create the project from the template. Run it without a config file to answer the prompts, or use a file to skip them:
+   ```bash
+   echo '{"project_name":"first_bundle","include_job":"yes","include_pipeline":"no","include_python":"no","serverless":"yes","language":"python"}' > init.json
+   databricks bundle init default-python --config-file init.json
+   cd first_bundle
+   ```
+   The template writes your workspace URL and your user name into `databricks.yml`. Keep that file out of a public repository.
+3. The sample job reads from a schema named by the `schema` variable, which defaults to your short user name in the `dev` target. That schema must exist, so pass one that does:
+   ```bash
+   databricks bundle deploy --var schema=<existing schema>
+   ```
+4. Run it:
+   ```bash
+   databricks bundle run sample_job --var schema=<existing schema>
+   ```
+   The run ended `TERMINATED SUCCESS`.
+5. Remove everything the bundle created:
+   ```bash
+   databricks bundle destroy --var schema=<existing schema> --auto-approve
+   ```
+
+If you skip the `--var schema` option, the run fails with `[SCHEMA_NOT_FOUND] The schema <catalog>.<your user name> cannot be found`. Create that schema, or deploy with `--var schema=<existing schema>`. From here, open the [jobs guide](jobs/README.md) to see how a bundle is built up, or [troubleshooting](core/troubleshooting.md) when something fails.
+
 ## How to use this repository
 
 1. Set up authentication once, using [auth/](auth/README.md).
@@ -101,7 +132,11 @@ Each project folder stands on its own. You can copy one folder and its workflow 
 │   ├── variables-and-targets.md   Variables, targets, development and production mode
 │   ├── permissions.md         Permissions, Unity Catalog grants, run_as and ownership
 │   ├── commands.md            What each bundle command creates or changes in the workspace
-│   └── engines.md             The deployment engine and moving older bundles to it
+│   ├── engines.md             The deployment engine and moving older bundles to it
+│   ├── environments.md        dev, staging and prod in one bundle, and the promotion flow
+│   ├── existing-resources.md  Generate, bind and unbind existing jobs
+│   ├── python.md              Define resources in Python instead of YAML
+│   └── troubleshooting.md     Every error we hit, grouped by message
 ├── jobs/                  Lakeflow Jobs
 ├── pipelines/             Lakeflow pipelines
 ├── dashboards/            AI/BI dashboards

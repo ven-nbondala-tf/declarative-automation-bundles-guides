@@ -44,3 +44,20 @@ resources:
         - task_key: hello
           notebook_task:
             notebook_path: ../src/hello.py
+
+    on_file_arrival:
+      name: dab-jobs-examples-file-arrival-${var.suffix}
+      trigger:
+        pause_status: PAUSED
+        file_arrival:
+          url: /Volumes/workspace/${resources.schemas.examples.name}/${resources.volumes.inbox.name}/
+      tasks:
+        - task_key: hello
+          notebook_task:
+            notebook_path: ../src/hello.py
+
+  volumes:
+    inbox:
+      catalog_name: workspace
+      schema_name: ${resources.schemas.examples.name}
+      name: inbox

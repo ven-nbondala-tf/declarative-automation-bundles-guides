@@ -2,14 +2,23 @@ resources:
   jobs:
     notifications:
       name: dab-jobs-examples-notifications-${var.suffix}
-      email_notifications:
-        on_failure:
-          - ${var.notify_email}
-        no_alert_for_skipped_runs: true
       notification_settings:
         no_alert_for_skipped_runs: true
         no_alert_for_canceled_runs: true
+      email_notifications:
+        on_failure:
+          - ${var.notify_email}
       tasks:
         - task_key: hello
+          notebook_task:
+            notebook_path: ../src/hello.py
+        - task_key: per_task
+          depends_on:
+            - task_key: hello
+          email_notifications:
+            on_failure:
+              - ${var.notify_email}
+          notification_settings:
+            no_alert_for_skipped_runs: true
           notebook_task:
             notebook_path: ../src/hello.py
