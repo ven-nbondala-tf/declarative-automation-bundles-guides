@@ -63,6 +63,20 @@ A pipeline table has `ON VIOLATION FAIL UPDATE` and a row broke the rule. Fix th
 ### Destroy says it deletes the tables, and they remain
 With `cascade_on_destroy` omitted the tables are retained. Set it to `true` to delete them or to `false` to retain them with an accurate message. See [pipelines](../pipelines/README.md#12-errors-we-hit).
 
+## Dashboards
+
+### `Error: cannot create resources.dashboards.<key>: [Request Validation] invalid warehouse ID [<id>] (400 INVALID_PARAMETER_VALUE)`
+The warehouse ID does not exist. `bundle validate` does not check it, so it fails at deploy. Use an ID from `databricks warehouses list`, or a `lookup.warehouse` variable. See [dashboards](../dashboards/README.md#12-errors-we-hit).
+
+### `Error: both file_path and serialized_dashboard are set; specify only one`
+Keep one of the two fields.
+
+### `Error: the deployment requires destructive actions, but the current console does not support prompting.`
+A bound dashboard sits in a different folder than the bundle's, so the plan says `recreate`. Set `parent_path` to the existing folder, then deploy. See [dashboards](../dashboards/README.md#existing-dashboards-generate-and-bind-tested).
+
+### `Warning: Generated configuration is not included in the bundle`
+`bundle generate` wrote a resource file that `include` does not match, so nothing is deployed. Add `resources/*.yml` to `include`.
+
 ## Existing resources
 
 ### Deploying creates a second copy of a job you generated

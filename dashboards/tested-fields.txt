@@ -1,3 +1,13 @@
 display_name
 file_path
 warehouse_id
+serialized_dashboard
+dataset_catalog
+dataset_schema
+embed_credentials
+parent_path
+permissions
+permissions[].level
+permissions[].service_principal_name
+lifecycle
+lifecycle.prevent_destroy

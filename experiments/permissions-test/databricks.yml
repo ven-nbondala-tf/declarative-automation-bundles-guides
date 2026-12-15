@@ -13,6 +13,10 @@ variables:
   top_level:
     description: Level granted to sp_b in the top-level permissions mapping.
     default: CAN_VIEW
+  warehouse_id:
+    description: SQL warehouse the dashboards run on.
+    lookup:
+      warehouse: Serverless Starter Warehouse
 
 sync:
   exclude:
@@ -63,6 +67,40 @@ resources:
             path: ./src/pl.sql
       run_as:
         service_principal_name: ${var.sp_a}
+
+  dashboards:
+    read_ds:
+      display_name: dab-permissions-ds-read-${var.suffix}
+      file_path: ./src/dash.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_READ
+    run_ds:
+      display_name: dab-permissions-ds-run-${var.suffix}
+      file_path: ./src/dash.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_RUN
+    edit_ds:
+      display_name: dab-permissions-ds-edit-${var.suffix}
+      file_path: ./src/dash.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_EDIT
+    manage_ds:
+      display_name: dab-permissions-ds-manage-${var.suffix}
+      file_path: ./src/dash.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_MANAGE
+    plain_ds:
+      display_name: dab-permissions-ds-plain-${var.suffix}
+      file_path: ./src/dash.lvdash.json
+      warehouse_id: ${var.warehouse_id}
 
   jobs:
     run_as_job:

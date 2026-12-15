@@ -1,0 +1,12 @@
+{
+  "datasets": [
+    {"name": "numbers", "displayName": "numbers", "queryLines": ["SELECT id, id * id AS squared FROM range(5)"]}
+  ],
+  "pages": [
+    {"name": "main", "displayName": "Overview", "pageType": "PAGE_TYPE_CANVAS", "layout": [
+      {"widget": {"name": "squares", "queries": [{"name": "main_query", "query": {"datasetName": "numbers", "fields": [{"name": "id", "expression": "`id`"}, {"name": "squared", "expression": "`squared`"}], "disaggregated": true}}],
+        "spec": {"version": 3, "widgetType": "table", "encodings": {"columns": [{"fieldName": "id", "displayName": "id"}, {"fieldName": "squared", "displayName": "squared"}]}, "frame": {"title": "Squares", "showTitle": true}}},
+       "position": {"x": 0, "y": 0, "width": 6, "height": 6}}
+    ]}
+  ]
+}

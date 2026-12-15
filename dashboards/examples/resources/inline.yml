@@ -1,0 +1,13 @@
+resources:
+  dashboards:
+    sales_inline:
+      display_name: dab-dashboards-inline-${var.suffix}
+      warehouse_id: ${var.warehouse_id}
+      serialized_dashboard: |
+        {
+          "datasets": [{"name": "orders", "displayName": "Orders", "queryLines": ["SELECT * FROM ${var.catalog}.${var.schema}.dab_dash_orders"]}],
+          "pages": [{"name": "main", "displayName": "Inline", "pageType": "PAGE_TYPE_CANVAS", "layout": [
+            {"widget": {"name": "t", "queries": [{"name": "main_query", "query": {"datasetName": "orders", "fields": [{"name": "id", "expression": "`id`"}, {"name": "region", "expression": "`region`"}], "disaggregated": true}}],
+              "spec": {"version": 3, "widgetType": "table", "encodings": {"columns": [{"fieldName": "id", "displayName": "id"}, {"fieldName": "region", "displayName": "region"}]}, "frame": {"title": "Orders", "showTitle": true}}},
+             "position": {"x": 0, "y": 0, "width": 6, "height": 6}}]}]
+        }

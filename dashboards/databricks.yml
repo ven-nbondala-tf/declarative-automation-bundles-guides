@@ -4,27 +4,27 @@ bundle:
 
 variables:
   suffix:
-    description: Short unique text added to the dashboard name so test runs do not collide.
+    description: Short unique text added to names so repeated runs do not collide.
     default: demo
   warehouse_id:
-    description: SQL warehouse the dashboard runs on.
+    description: SQL warehouse the dashboard runs on, looked up by name.
     lookup:
       warehouse: Serverless Starter Warehouse
 
-resources:
-  dashboards:
-    overview:
-      display_name: dab-dashboards-${var.suffix}
-      file_path: ./src/overview.lvdash.json
-      warehouse_id: ${var.warehouse_id}
+include:
+  - resources/*.yml
 
-# Keep documentation and test notes out of the workspace upload. They are not needed to run the bundle.
+# Keep documentation and examples out of the workspace upload.
 sync:
   exclude:
     - README.md
+    - REFERENCE.md
     - tested-fields.txt
+    - examples/**
 
 targets:
   dev:
     mode: development
     default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${var.suffix}

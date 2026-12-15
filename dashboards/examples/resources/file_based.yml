@@ -1,0 +1,8 @@
+resources:
+  dashboards:
+    sales_from_file:
+      display_name: dab-dashboards-sales-${var.suffix}
+      file_path: ../src/sales.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${var.schema}

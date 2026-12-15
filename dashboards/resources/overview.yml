@@ -1,0 +1,6 @@
+resources:
+  dashboards:
+    overview:
+      display_name: dab-dashboards-${var.suffix}
+      file_path: ../src/overview.lvdash.json
+      warehouse_id: ${var.warehouse_id}

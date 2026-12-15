@@ -47,6 +47,13 @@ The same checks on pipelines, with two test service principals that have no cred
 - A pipeline that lists the principal itself kept its own level while the top-level level changed.
 - `run_as.service_principal_name` on a pipeline showed that principal as `run_as`; the deploying user stayed creator and `IS_OWNER`.
 
+### Dashboards (tested)
+The same checks on dashboards, with two test service principals that have no credentials:
+- Per-dashboard `CAN_READ`, `CAN_RUN`, `CAN_EDIT` and `CAN_MANAGE` appeared on the permissions API as set.
+- Top-level `CAN_VIEW` landed on a dashboard without its own entry as a direct `CAN_READ` plus an inherited `CAN_READ`. Top-level `CAN_RUN` appeared only as an inherited `CAN_RUN`. Top-level `CAN_MANAGE` appeared as a direct `CAN_MANAGE` plus an inherited `CAN_MANAGE`.
+- A dashboard with its own `CAN_READ` entry kept it, and the higher top-level level appeared next to it as an inherited entry.
+- The deploying user showed `CAN_MANAGE`, and `admins` an inherited `CAN_MANAGE`.
+
 ## 3. Unity Catalog grants
 Grants on schemas, volumes and catalogs use a `grants` list with `principal` and `privileges` ([resources reference](https://docs.databricks.com/dev-tools/bundles/resources)).
 

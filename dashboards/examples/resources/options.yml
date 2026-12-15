@@ -1,0 +1,16 @@
+resources:
+  dashboards:
+    sales_embedded:
+      display_name: dab-dashboards-embedded-${var.suffix}
+      file_path: ../src/sales.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${var.schema}
+      embed_credentials: true
+    sales_in_folder:
+      display_name: dab-dashboards-folder-${var.suffix}
+      file_path: ../src/sales.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${var.schema}
+      parent_path: /Workspace/Users/${workspace.current_user.userName}/dab-dashboards-${var.suffix}
