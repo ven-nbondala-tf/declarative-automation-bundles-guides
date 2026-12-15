@@ -25,7 +25,7 @@ All three secrets were set, with the same length, so the failure is not a missin
 
 ## Cause we found in the source
 - The Databricks SDK requests the scope `all-apis` unless told otherwise (`config/config.go`, `var defaultScopes = []string{"all-apis"}`, and the field comment "If Scopes is nil or empty, the default ["all-apis"] scope will be used").
-- A secret that does not carry `all-apis` cannot be exchanged for an `all-apis` token. That matches the failure; it explains why a secret without `all-apis` cannot be used with the default request.
+- The default request therefore asks for `all-apis`, which a secret limited to `jobs` or `jobs,sql` does not carry. The first run's two scoped secrets failed on their first call. The later runs show the same kind of enforcement: a token limited to `jobs` is accepted, but the workspace file calls are refused.
 - The SDK has a `Scopes` setting. Its own comment says it is experimental, may change or be removed, and "You cannot set Scopes via environment variables."
 - The CLI saves scopes in a profile: `databricks auth login --scopes jobs,pipelines,clusters` writes `scopes = jobs,pipelines,clusters` ([CLI acceptance test](https://github.com/databricks/cli/blob/main/acceptance/cmd/auth/login/with-scopes/out.databrickscfg)).
 - The bundle `workspace` settings have no `scopes` key.
@@ -54,7 +54,7 @@ Error: reading terraform.tfstate: opening: Provided OAuth token does not have re
 - Use a secret with `all-apis` for bundle deploys. It is the only scope set that passed validate, deploy, run and destroy.
 - `jobs` and `jobs,sql` are too narrow: the token is accepted, but the workspace file calls are refused.
 - The missing scope in both failures is `workspace`. A local run shows it: `Provided OAuth token does not have required scopes: workspace`. Validate needs it for the workspace file calls.
-- The smallest working set is not known yet. It will be listed here after the next test.
+- The smallest set that passed validate, deploy, run and destroy is `workspace,jobs` (results below).
 
 ## Why the Actions log showed `***` instead of the scope name
 GitHub masks the value of every secret in the log. The catalog name `workspace` was stored as a secret, so the runner replaced the lowercase word `workspace` everywhere, and the error read `required scopes: ***`. It also changed `workspace_id` to `***_id` in other messages. Lesson: do not store non-sensitive names as secrets. Catalog and schema names are repository variables (`vars.DATABRICKS_CATALOG`, `vars.DATABRICKS_SCHEMA`), so they are not masked, and the scope names stay readable in the log.
