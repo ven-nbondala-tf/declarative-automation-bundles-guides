@@ -29,6 +29,7 @@ jobs:
 
     steps:
       - name: Mask the account and workspace IDs
+        working-directory: .
         run: |
           meta=$(curl -fsS --max-time 20 "${DATABRICKS_HOST%/}/.well-known/databricks-config" || true)
           for key in account_id workspace_id; do
