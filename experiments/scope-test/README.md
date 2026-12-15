@@ -8,7 +8,7 @@ Question: which OAuth scopes does a service principal secret need to deploy a bu
 - One service principal. Scopes are requested by the profile, not stored in the secret, so the same secret is used with different profiles.
 - The workflow `.github/workflows/scope-test.yml` deploys the same one-job bundle (this folder) once per scope set, one after another, and always destroys. A last `cleanup` job removes anything left with the run's suffix, by name only.
 - Each leg prints only whether `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET` are set, and their length.
-- GitHub secrets: `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET_ALL_APIS`.
+- GitHub secrets: `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, `DATABRICKS_CLIENT_SECRET_ALL_APIS` (control) and `DATABRICKS_CLIENT_SECRET_WORKSPACE_JOBS` (a secret limited to the scopes `workspace,jobs`).
 
 ## Result of the first run (the CLI requested its default scope)
 | Secret | validate | deploy | run | destroy |
@@ -56,8 +56,8 @@ Error: reading terraform.tfstate: opening: Provided OAuth token does not have re
 - The missing scope in both failures is `workspace`. A local run shows it: `Provided OAuth token does not have required scopes: workspace`. Validate needs it for the workspace file calls.
 - The smallest working set is not known yet. It will be listed here after the next test.
 
-## Why the Actions log shows `***` instead of the scope name
-GitHub masks the value of every secret in the log. A repository secret that holds the catalog name `workspace` makes the runner replace the lowercase word `workspace` everywhere, so the error reads `required scopes: ***`. It also changes `workspace_id` to `***_id` in other messages. To read the scope name in a log, run the command locally, or pass the output through `sed 's/workspace/work space/'`, which the workflow now does.
+## Why the Actions log showed `***` instead of the scope name
+GitHub masks the value of every secret in the log. The catalog name `workspace` was stored as a secret, so the runner replaced the lowercase word `workspace` everywhere, and the error read `required scopes: ***`. It also changed `workspace_id` to `***_id` in other messages. Lesson: do not store non-sensitive names as secrets. Catalog and schema names are repository variables (`vars.DATABRICKS_CATALOG`, `vars.DATABRICKS_SCHEMA`), so they are not masked, and the scope names stay readable in the log.
 
 ## The profile needs `auth_type = oauth-m2m`
 A profile with only `host`, `client_id` and `scopes`, plus the client ID and secret in the environment, fails on every command, for every secret:
@@ -76,4 +76,4 @@ Same secret, same bundle, one profile per leg. No leg printed `does not have req
 | `bundle,bundle-deployments,workspace,jobs` | OK | OK | `TERMINATED SUCCESS` | OK |
 | `all-apis` (control) | OK | OK | `TERMINATED SUCCESS` | OK |
 
-The smallest set that passed all four steps is `workspace,jobs`. `jobs` alone fails at validate (missing `workspace`), and a bundle with a job needs `jobs` to create and run it. `identity` and the two bundle scopes were not needed for this one-job bundle. Other resource types need their own scopes, for example `pipelines` for a pipeline.
+The smallest set that passed all four steps is `workspace,jobs`. `jobs` alone fails at validate (missing `workspace`), and a bundle with a job needs `jobs` to create and run it. `identity` and the two bundle scopes were not needed for this one-job bundle. Each resource type needs its own scope, for example `pipelines` for a pipeline bundle.

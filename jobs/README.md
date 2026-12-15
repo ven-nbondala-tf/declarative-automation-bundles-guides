@@ -654,11 +654,11 @@ databricks bundle run daily_sales
 Why: validate checks the YAML and your access, plan shows what deploy will change, deploy creates the job, run starts it and prints each task's output.
 
 ## 8. Deploy from GitHub with OAuth machine-to-machine
-Workflow: `.github/workflows/jobs-oauth-m2m.yml`. It runs on `workflow_dispatch` only, with `contents: read`, one deploy at a time, and always ends with destroy. Add the GitHub secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, `DATABRICKS_CLIENT_SECRET`, `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA` (the last two feed `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema`). Setup of the service principal: [auth](../auth/README.md). The service principal needs `USE CATALOG` on the catalog and `USE SCHEMA`, `CREATE TABLE`, `SELECT` and `MODIFY` on the schema. It does not need `CREATE SCHEMA`.
+Workflow: `.github/workflows/jobs-oauth-m2m.yml`. It runs on `workflow_dispatch` only, with `contents: read`, one deploy at a time, and always ends with destroy. Add the GitHub secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, `DATABRICKS_CLIENT_SECRET`, and the repository variables (not secrets) `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA`, which feed `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema`. Setup of the service principal: [auth](../auth/README.md). The service principal needs `USE CATALOG` on the catalog and `USE SCHEMA`, `CREATE TABLE`, `SELECT` and `MODIFY` on the schema. It does not need `CREATE SCHEMA`.
 Result (tested): the workflow ran validate, deploy, run and destroy, all four steps succeeded, the run ended `TERMINATED SUCCESS` and the `write_orders` task wrote the table, and destroy deleted the resources.
 
 ## 9. Deploy from GitHub with workload identity federation
-Workflow: `.github/workflows/jobs-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA`; no client secret. The federated identity needs the same grants on the schema as above. Setup of the federation policy: [auth](../auth/README.md).
+Workflow: `.github/workflows/jobs-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, and the repository variables `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA`; no client secret. The federated identity needs the same grants on the schema as above. Setup of the federation policy: [auth](../auth/README.md).
 
 ## 10. Check it worked
 ```bash

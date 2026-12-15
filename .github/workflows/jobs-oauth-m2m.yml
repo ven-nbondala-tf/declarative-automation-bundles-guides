@@ -21,8 +21,8 @@ jobs:
         working-directory: jobs
     env:
       BUNDLE_VAR_suffix: ${{ github.run_id }}-${{ github.run_attempt }}
-      BUNDLE_VAR_catalog: ${{ secrets.DATABRICKS_CATALOG }}
-      BUNDLE_VAR_schema: ${{ secrets.DATABRICKS_SCHEMA }}
+      BUNDLE_VAR_catalog: ${{ vars.DATABRICKS_CATALOG }}
+      BUNDLE_VAR_schema: ${{ vars.DATABRICKS_SCHEMA }}
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
       DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
       DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
