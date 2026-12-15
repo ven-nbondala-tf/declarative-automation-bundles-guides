@@ -225,7 +225,31 @@ def python_regions():
     return spark.sql("SELECT * FROM VALUES ('north', 1), ('west', 2), ('south', 3) AS t(region, n)")
 ```
 
-Results: `clean_orders` kept 3 of 4 rows (the row with amount -5.0 was dropped; the row with a null `id` was kept, because a plain `EXPECT` keeps the row and records the violation, as the docs describe), and `python_regions` kept 2 of 3 (the `west` row was dropped). The pipeline with `FAIL UPDATE` ended `FAILED`; see Errors we hit for the message.
+The pipeline publishes its event log to a table (`event_log` in the YAML above). Read the passed and failed record counts for each expectation from it:
+```sql
+SELECT expectation.dataset, expectation.name,
+       SUM(expectation.passed_records) AS passed_records,
+       SUM(expectation.failed_records) AS failed_records
+FROM (
+  SELECT explode(from_json(
+           details:flow_progress.data_quality.expectations,
+           'array<struct<name:string,dataset:string,passed_records:bigint,failed_records:bigint>>')) AS expectation
+  FROM <catalog>.<schema>.expectations_event_log
+  WHERE event_type = 'flow_progress'
+    AND details:flow_progress.data_quality.expectations IS NOT NULL
+)
+GROUP BY ALL
+ORDER BY 1, 2
+```
+Result of one update:
+
+| Dataset | Expectation | Passed | Failed |
+|---|---|---|---|
+| `clean_orders` | `has_id` | 3 | 1 |
+| `clean_orders` | `positive_amount` | 3 | 1 |
+| `python_regions` | `valid_region` | 2 | 1 |
+
+`positive_amount` and `valid_region` drop the failing row, and `has_id` only records it, because a plain `EXPECT` keeps the row ([expectations](https://docs.databricks.com/ldp/expectations)). The pipeline with `FAIL UPDATE` ended `FAILED`; see Errors we hit for the message.
 
 ### Configuration, event log, notifications and tags (tested)
 You want one pipeline to behave differently per environment, to keep its event log in a table you can query, and to email the team when an update fails. `configuration` passes string settings that code reads with `spark.conf.get` or `${key}`. `event_log` publishes the event log as a Unity Catalog table. `notifications` emails recipients on the alerts you list. `channel` picks the runtime channel: `CURRENT` (default) or `PREVIEW`. All of it deployed and ran; the Python table returned `hello from configuration` and the event log table held rows. No mail was sent because the update succeeded. Docs: [pipeline settings](https://docs.databricks.com/ldp/configure-pipeline), [monitor pipelines](https://docs.databricks.com/ldp/observability), [event log](https://docs.databricks.com/ldp/monitor-event-logs).
@@ -333,15 +357,15 @@ databricks bundle run multi_source --full-refresh sql_numbers
 The updates API recorded each run: the plain run had no selection, `--full-refresh-all` showed `full_refresh: true`, `--refresh` showed `refresh_selection: [sql_numbers]` and `--full-refresh` showed `full_refresh_selection: [sql_numbers]`. All four ended `COMPLETED`.
 
 ### Destroy, cascade and the restoration period (tested)
-Deleting a pipeline raises a question: do its tables go too? Retaining the tables is documented: deleting a Unity Catalog pipeline in the default publishing mode keeps its materialized views, streaming tables and views, which stay queryable but stop updating until you move them into an active pipeline ([Use Unity Catalog with pipelines](https://docs.databricks.com/ldp/unity-catalog)). The bundle field `cascade_on_destroy` controls it:
+Deleting a pipeline raises a question: do its tables go too? Retaining the tables is documented: deleting a Unity Catalog pipeline in the default publishing mode keeps its materialized views, streaming tables and views, which stay queryable but stop updating until you move them into an active pipeline ([Use Unity Catalog with pipelines](https://docs.databricks.com/ldp/unity-catalog)). The bundle field `cascade_on_destroy` is meant to control it. Two runs of the same pipeline, one table each:
 
-| `cascade_on_destroy` | Destroy message says | Table after destroy |
+| | `cascade_on_destroy` not set | `cascade_on_destroy: true` |
 |---|---|---|
-| `true` | the tables are deleted | gone |
-| field omitted | the tables are deleted, and suggests `cascade_on_destroy: false` to retain them | retained |
-| `false` | the tables "are retained, as 'cascade_on_destroy' is set to false" | retained |
+| Destroy message | "This action will result in the deletion of the following Lakeflow Spark Declarative Pipelines along with the Streaming Tables (STs) and Materialized Views (MVs) managed by them. Set 'cascade_on_destroy: false' on a pipeline to retain datasets on pipeline deletion" | the same message |
+| Table right after destroy | listed | listed |
+| Table later | still there 60 seconds after, and on every later check | deleted shortly after destroy returned |
 
-The only mismatch is the CLI's destroy message: with the field omitted it promises deletion and the tables stay. The schema description also says the field "Defaults to true (the server default)". Set `true` to delete the tables with the pipeline, or `false` to keep them on purpose and get an accurate message.
+The messages are identical, but the outcomes differ. With the field not set, the message says the tables are deleted and they are kept. The schema description says the field "Defaults to true (the server default)", which disagrees with the run: the kept tables match the documented retention, not a default of `true`. With `cascade_on_destroy: false` the message reads "The Streaming Tables (STs) and Materialized Views (MVs) managed by them are retained, as 'cascade_on_destroy' is set to false", and the table stays. Set `true` to delete the tables with the pipeline, or `false` to keep them on purpose and get an accurate message.
 
 While a retained table is tied to the deleted pipeline, a new pipeline writing the same table fails (error text under Errors we hit). The documented fix, tested once: move the table to the new pipeline with `ALTER MATERIALIZED VIEW <table> SET TBLPROPERTIES("pipelines.pipelineId"="<new-pipeline-id>")` ([Move tables between pipelines](https://docs.databricks.com/ldp/move-table)). It succeeded even though the old pipeline was already deleted, and the next update completed. The docs give no length for the restoration period.
 
@@ -392,17 +416,23 @@ databricks bundle run numbers
 ```
 Why: validate checks the YAML and your access, plan shows what deploy will change, deploy creates the pipeline, run starts an update and streams its events.
 
-## 8. Check it worked
+## 8. Deploy from GitHub with OAuth machine-to-machine
+Workflow: `.github/workflows/pipelines-oauth-m2m.yml`. It runs on `workflow_dispatch` only, with `contents: read`, one deploy at a time, and always ends with destroy. Add the GitHub secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, `DATABRICKS_CLIENT_SECRET`, `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA` (the last two feed `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema`). Setup of the service principal: [auth](../auth/README.md). The service principal needs `USE CATALOG` on the catalog and `USE SCHEMA`, `CREATE TABLE` and `CREATE MATERIALIZED VIEW` on the schema. It does not need `CREATE SCHEMA`.
+
+## 9. Deploy from GitHub with workload identity federation
+Workflow: `.github/workflows/pipelines-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA`; no client secret. The federated identity needs the same grants on the schema as above. Setup of the federation policy: [auth](../auth/README.md).
+
+## 10. Check it worked
 `databricks bundle run numbers` prints the flow progress and ends with `Update <id> is COMPLETED.` Then query the table: `SELECT count(*) FROM <catalog>.<schema>.dab_pipelines_numbers` returns 5.
 
-## 9. Update and destroy
+## 11. Update and destroy
 Change the YAML or the SQL and deploy again; the plan shows `update`. Remove everything with:
 ```bash
 databricks bundle destroy --auto-approve
 ```
 Destroy deletes the pipeline and the uploaded files, and the tables when `cascade_on_destroy` is `true`. `bundle validate` leaves an empty `/Workspace/Users/<you>/.bundle/<bundle-name>` folder; delete it with `databricks workspace delete --recursive <path>` ([commands](../core/commands.md#validate-creates-a-folder)).
 
-## 10. Errors we hit
+## 12. Errors we hit
 - A new pipeline writes a table that a deleted pipeline still holds:
   ```
   Task pipeline failed with message: Workload failed, see run output for details.
@@ -417,16 +447,11 @@ Destroy deletes the pipeline and the uploaded files, and the tables when `cascad
   [EXPECTATION_VIOLATION.VERBOSITY_ALL] Flow '<catalog>.<schema>.strict_orders' failed to meet the expectation. Violated expectations: 'positive_amount'. Input data: '{}'. Output record: '{"id":2,"amount":-5.0}'. Missing input data: false
   ```
   Fix: correct the data, or relax the expectation to `EXPECT` or `ON VIOLATION DROP ROW`.
-- An update failed to start while other serverless compute was running:
-  ```
-  Failed to create a cluster because you've exceeded resource limits: RESOURCE_EXHAUSTED: You've hit the limit for severless compute for free usage. Stop or delete existing severless compute to free up capacity.
-  ```
-  Fix: wait for running updates and jobs to finish, then run again. This depends on your workspace limits.
 - `Error: no value assigned to required variable <name>`: set `catalog` and `schema` with `--var` or `BUNDLE_VAR_<name>`.
 - A shell variable `BUNDLE_VAR_catalog` or `BUNDLE_VAR_schema` replaced the defaults: the first run wrote to another catalog and schema. Unset them or set them on purpose.
 - `sync.exclude` patterns that match no file print `Warning: Pattern <name> does not match any files`. List only files that exist.
 
-## 11. References
+## 13. References
 - [Declarative Automation Bundles](https://docs.databricks.com/dev-tools/bundles/index)
 - [Pipeline tutorial for bundles](https://docs.databricks.com/dev-tools/bundles/pipelines-tutorial)
 - [Resources reference](https://docs.databricks.com/dev-tools/bundles/resources)

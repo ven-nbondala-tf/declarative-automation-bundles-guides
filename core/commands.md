@@ -19,7 +19,7 @@ The command reference describes validate as a check that configuration files are
 ## Destroy and pipeline tables
 Retaining the tables is documented ([Use Unity Catalog with pipelines](https://docs.databricks.com/ldp/unity-catalog)): deleting a Unity Catalog pipeline keeps its tables, and a new pipeline writing the same table fails until you release it with `ALTER ... SET TBLPROPERTIES("pipelines.pipelineId"=...)` ([Move tables between pipelines](https://docs.databricks.com/ldp/move-table), tested).
 
-The only mismatch is the CLI's destroy message. With `cascade_on_destroy` omitted, destroy printed that it would delete the tables along with the pipeline, and the tables stayed. With `cascade_on_destroy: true` they were deleted; with `false` the message said they are retained and they were. Table and details: [pipelines](../pipelines/README.md#10-errors-we-hit).
+The only mismatch is the CLI's destroy message. With `cascade_on_destroy` omitted, destroy printed that it would delete the tables along with the pipeline, and the tables stayed. With `cascade_on_destroy: true` they were deleted; with `false` the message said they are retained and they were. Table and details: [pipelines](../pipelines/README.md#12-errors-we-hit).
 
 ## Disagreement: which login the CLI uses
 An environment variable `DATABRICKS_TOKEN` with `DATABRICKS_HOST` takes the place of a profile: `databricks auth describe` reported `Authenticated with: pat` although a U2M profile existed. Our first test run used the token by accident. We reran every test with `DATABRICKS_CONFIG_PROFILE=genie` and the token unset, and `auth describe` then reported `databricks-cli`. See [variables](variables-and-targets.md).

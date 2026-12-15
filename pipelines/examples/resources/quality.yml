@@ -6,6 +6,10 @@ resources:
       catalog: workspace
       schema: ${resources.schemas.examples.name}
       cascade_on_destroy: true
+      event_log:
+        catalog: workspace
+        schema: ${resources.schemas.examples.name}
+        name: expectations_event_log
       libraries:
         - file:
             path: ../src/orders_expectations.sql

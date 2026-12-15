@@ -17,5 +17,5 @@ databricks bundle destroy --auto-approve
 
 - The `streaming` pipeline reads CSV files from the volume the bundle creates; upload a file with a header row such as `id,item` before you run it.
 - The `failing_expectation` pipeline fails on purpose.
-- Run pipelines one after another. Several serverless updates at once can hit the compute limit of the workspace.
+- Run the example pipelines one after another.
 - Targets: `dev` (default) and `prod_personal` (production mode, runs as you).

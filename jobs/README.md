@@ -212,7 +212,7 @@ Notes from the run:
 - A SQL task needs a warehouse. A `lookup` on the warehouse name returned its ID.
 - `condition_task` outputs `true` or `false`; downstream tasks pick one with `depends_on.outcome`.
 - `run_job_task.job_id` takes `${resources.jobs.child.id}`, so the bundle controls the child.
-- The pipeline in this example gets its own schema. Destroy keeps the tables of a deleted pipeline, and a new pipeline writing the same table fails until you release it ([finding](../pipelines/README.md#10-errors-we-hit)).
+- The pipeline in this example gets its own schema. Destroy keeps the tables of a deleted pipeline, and a new pipeline writing the same table fails until you release it ([finding](../pipelines/README.md#12-errors-we-hit)).
 
 ### Retries, timeouts, run_if, health, concurrency and queue (tested)
 A step calls an API that fails now and then, and a cleanup step must run whatever happens. Retries absorb the flaky call, timeouts stop a runaway task, and `run_if` lets the cleanup run after a failure. Docs: [run if](https://docs.databricks.com/jobs/run-if), [retries](https://docs.databricks.com/jobs/repair-job-failures), [settings](https://docs.databricks.com/jobs/settings).

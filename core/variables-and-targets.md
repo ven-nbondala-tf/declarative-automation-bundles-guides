@@ -21,6 +21,39 @@ Tested with Databricks CLI 1.31.0.
 - `production`: expects `run_as` and `permissions`. Validating `prod` without `workspace.root_path` returned a recommendation to set it (tested). The page also says production mode validates that `artifact_path`, `file_path`, `root_path` or `state_path` are not overridden to a specific user. A `prod` target with `root_path: /Workspace/Users/<your-user-name>/...` still returned `Validation OK!` on CLI v1.31.0 (disagreement between the page and the test; deploy was not run). See [deployment modes](https://docs.databricks.com/dev-tools/bundles/deployment-modes).
 - Presets override mode defaults ([presets](https://docs.databricks.com/dev-tools/bundles/deployment-modes)).
 
+## Every declared variable needs a value in every target (tested)
+A variable with no default needs a value in each target you deploy, even when only one target uses it. Declared at the top level with no default, it stops validate in every other target:
+```
+Error: no value assigned to required variable run_as_sp. Variables are usually assigned in databricks.yml, and they can be overridden using "--var", the BUNDLE_VAR_run_as_sp environment variable, or .databricks/bundle/<target>/variable-overrides.json
+```
+Declaring the variable only inside one target does not help:
+```
+Error: failed to perform target override for target=prod: variable run_as_sp is not defined but is assigned a value
+```
+Give it a value in each target instead. For a `run_as` service principal that only prod uses, set a placeholder where it is unused and resolve the principal by name in prod with a lookup:
+```yaml
+variables:
+  run_as_sp:
+    description: Application ID of the service principal that runs prod. Set per target.
+
+targets:
+  dev:
+    variables:
+      run_as_sp: unused
+  prod:
+    variables:
+      run_as_sp:
+        lookup:
+          service_principal: <service-principal-name>
+    run_as:
+      service_principal_name: ${var.run_as_sp}
+```
+The repository then holds a name, not an application ID, and a deploy to prod stops before anything is created if the principal is missing:
+```
+Error: failed to resolve service-principal: <service-principal-name>, err: service principal named "<service-principal-name>" does not exist
+```
+See [environments](environments.md#a-variable-that-only-prod-needs-tested) for the full bundle.
+
 ## Two traps in your shell
 Both were hit while building this repository. Check them before every test.
 
