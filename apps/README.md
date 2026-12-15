@@ -245,6 +245,7 @@ Why: validate checks the YAML and your access, plan shows what deploy will chang
 
 ## 8. Deploy from GitHub with OAuth machine-to-machine
 Workflow: `.github/workflows/apps-oauth-m2m.yml`. It runs on `workflow_dispatch` only, with `contents: read`, one deploy at a time, and always ends with destroy. Add the GitHub secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET`. The bundle needs no catalog or schema. The app name is `dab-apps-<run id>-<attempt>`, which stays under 30 characters. Setup of the service principal: [auth](../auth/README.md).
+Result (tested): the workflow ran validate, deploy, run and destroy, all four steps succeeded, the app started, and destroy deleted it.
 
 ## 9. Deploy from GitHub with workload identity federation
 Workflow: `.github/workflows/apps-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID`; no client secret. Setup of the federation policy: [auth](../auth/README.md).
