@@ -249,6 +249,15 @@ Why: validate checks the YAML and your access, plan shows what deploy will chang
 Workflow: `.github/workflows/dashboards-oauth-m2m.yml`. It runs on `workflow_dispatch` only, with `contents: read`, one deploy at a time, and always ends with destroy. Add the GitHub secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET`. The bundle needs no catalog or schema. The service principal needs `CAN_USE` on the warehouse the lookup names. Setup of the service principal: [auth](../auth/README.md).
 Result (tested): the workflow ran validate, deploy, summary and destroy, all four steps succeeded, and destroy deleted the dashboard.
 
+### Smallest tested scopes for this bundle
+Tested in the [scope test](../experiments/scope-test/README.md) workflow, with an all-apis secret and these scopes in the profile. The dashboard bundle has no run step, because deploy publishes the dashboard.
+
+| Scopes in the profile | validate | deploy | run | destroy |
+|---|---|---|---|---|
+| `workspace,dashboards,sql` | OK | OK | n/a | OK |
+
+`workspace` is needed first, because validate reads workspace files. `all-apis` works for every bundle and is the simple fallback. Profile setup is in [auth](../auth/README.md#scopes-for-bundle-deploys-tested).
+
 ## 9. Deploy from GitHub with workload identity federation
 Databricks documents this as [OAuth token federation for GitHub Actions](https://docs.databricks.com/dev-tools/auth/provider-github): the CLI fetches a GitHub token and exchanges it for a Databricks token, so no Databricks secret is stored. A federation policy on the service principal must match the token's issuer, subject and audience. Workflow: `.github/workflows/dashboards-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID`; no client secret. The federated identity needs the same warehouse permission as above. The policy values, and the error you get without a matching policy, are in [auth](../auth/README.md#workload-identity-federation-github-actions-without-a-stored-secret).
 

@@ -657,6 +657,15 @@ Why: validate checks the YAML and your access, plan shows what deploy will chang
 Workflow: `.github/workflows/jobs-oauth-m2m.yml`. It runs on `workflow_dispatch` only, with `contents: read`, one deploy at a time, and always ends with destroy. Add the GitHub secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, `DATABRICKS_CLIENT_SECRET`, and the repository variables (not secrets) `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA`, which feed `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema`. Setup of the service principal: [auth](../auth/README.md). The service principal needs `USE CATALOG` on the catalog and `USE SCHEMA`, `CREATE TABLE`, `SELECT` and `MODIFY` on the schema. It does not need `CREATE SCHEMA`.
 Result (tested): the workflow ran validate, deploy, run and destroy, all four steps succeeded, the run ended `TERMINATED SUCCESS` and the `write_orders` task wrote the table, and destroy deleted the resources.
 
+### Smallest tested scopes for this bundle
+Tested with the [scope test](../experiments/scope-test/README.md): with the scopes in the profile on an all-apis secret, and with a secret limited to the same scopes.
+
+| Scopes in the profile | validate | deploy | run | destroy |
+|---|---|---|---|---|
+| `workspace,jobs` | OK | OK | OK | OK |
+
+`workspace` is needed first, because validate reads workspace files. `all-apis` works for every bundle and is the simple fallback. Profile setup is in [auth](../auth/README.md#scopes-for-bundle-deploys-tested).
+
 ## 9. Deploy from GitHub with workload identity federation
 Databricks documents this as [OAuth token federation for GitHub Actions](https://docs.databricks.com/dev-tools/auth/provider-github): the CLI fetches a GitHub token and exchanges it for a Databricks token, so no Databricks secret is stored. A federation policy on the service principal must match the token's issuer, subject and audience. Workflow: `.github/workflows/jobs-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, and the repository variables `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA`; no client secret. The federated identity needs the same grants on the schema as above. The policy values, and the error you get without a matching policy, are in [auth](../auth/README.md#workload-identity-federation-github-actions-without-a-stored-secret).
 

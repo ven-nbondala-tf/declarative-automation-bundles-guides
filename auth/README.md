@@ -45,6 +45,16 @@ Keep `DATABRICKS_CLIENT_SECRET` in the environment, not in the profile.
 
 `jobs` and `jobs,sql` fail at validate with `Provided OAuth token does not have required scopes` (403), because validate reads workspace files. The missing scope is `workspace`. In a GitHub Actions log the name showed as `***`, because the catalog name `workspace` was stored as a secret and GitHub masks every secret value. Store non-sensitive names such as catalog and schema as repository variables, not secrets. `workspace,jobs` is the smallest set that passed all four steps for a one-job bundle. Each resource type needs its own scope, for example `pipelines` for a pipeline bundle. Use `all-apis` if you do not want to maintain the list. Without `auth_type = oauth-m2m` the profile fails with `default auth: cannot configure default credentials`. Details and exact errors: [experiments/scope-test](../experiments/scope-test/README.md).
 
+### Smallest tested scopes per bundle
+Each row is one bundle deployed with these scopes in the profile (an all-apis secret, or for jobs also a secret limited to the same scopes). Every step passed, and the dashboards bundle has no run step.
+
+| Bundle | Scopes in the profile | validate | deploy | run | destroy |
+|---|---|---|---|---|---|
+| [jobs](../jobs/README.md) | `workspace,jobs` | OK | OK | OK | OK |
+| [pipelines](../pipelines/README.md) | `workspace,pipelines` | OK | OK | OK | OK |
+| [dashboards](../dashboards/README.md) | `workspace,dashboards,sql` | OK | OK | n/a | OK |
+| [apps](../apps/README.md) | `workspace,apps` | OK | OK | OK | OK |
+
 ## Workload identity federation: GitHub Actions without a stored secret
 This section follows the Databricks documentation. Status labels, exactly as the docs give them: the [GitHub Actions page](https://docs.databricks.com/dev-tools/ci-cd/github) says "This feature is in Public Preview." The [general authentication page](https://docs.databricks.com/dev-tools/auth/) lists OAuth token federation as "Recommended" and shows no status label.
 
