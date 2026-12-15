@@ -1,4 +1,4 @@
-# Jobs: a daily sales job that writes a table, then reads it, in a schema the bundle creates.
+# Jobs: a daily sales job that writes a table, then reads it, in a schema that already exists.
 bundle:
   name: dab-jobs
 
@@ -7,8 +7,9 @@ variables:
     description: Short unique text added to names so repeated runs do not collide.
     default: demo
   catalog:
-    description: Unity Catalog catalog that holds the schema.
-    default: workspace
+    description: Unity Catalog catalog of an existing schema. No default, so a deploy fails if it is missing.
+  schema:
+    description: Existing Unity Catalog schema the job writes to. No default, so a deploy fails if it is missing.
 
 include:
   - resources/*.yml

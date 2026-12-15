@@ -37,7 +37,6 @@
   aside p { font-size:14.5px; line-height:1.5; margin:0 0 12px; }
   aside code { font:500 13px "DM Mono", ui-monospace, monospace; background:#efedff; color:var(--violet); padding:1px 5px; border-radius:4px; }
   aside a.go { display:inline-block; margin-top:4px; font-weight:600; color:var(--violet); text-decoration:none; border-bottom:1px solid var(--soft); }
-  aside .soon { color:var(--muted); font-size:13.5px; }
   @media (max-width:820px) { main { flex-direction:column; } aside { width:auto; border-left:none; border-top:1px solid var(--hair); max-height:40%; } }
 </style>
 </head>
@@ -53,7 +52,7 @@
 </main>
 <script>
 const REPO = 'https://github.com/ven-nbondala-tf/declarative-automation-bundles-guides/blob/main/';
-// Each node: n = name, d = what it is, u = repo path it links to, s = true when not written yet, c = children
+// Each node: n = name, d = what it is, u = repo path it links to, c = children
 const DATA = { n:'Declarative Automation Bundles', d:'Formerly Databricks Asset Bundles (DABs). You describe Databricks objects in YAML, keep them in Git and deploy them the same way to every workspace with the Databricks CLI.', u:'README.md', c:[
   { n:'databricks.yml', d:'The bundle file. Its top-level keys say what the bundle is, where it deploys and which objects it holds.', u:'core/configuration.md', c:[
     { n:'bundle', d:'The bundle name and settings that apply to the whole bundle, such as the deployment settings.', u:'core/configuration.md' },
@@ -76,33 +75,12 @@ const DATA = { n:'Declarative Automation Bundles', d:'Formerly Databricks Asset 
   { n:'Resources', d:'The objects a bundle can create. The CLI schema lists 44 resource types. Each folder in this repo covers one, with a working bundle, a guide and a full field reference.', u:'README.md', c:[
     { n:'Data engineering', d:'Jobs and pipelines: the objects most bundles start with.', c:[
       { n:'jobs', d:'Lakeflow Jobs: tasks, dependencies, retries, schedules and triggers, parameters, notifications, run_as.', u:'jobs/README.md' },
-      { n:'pipelines', d:'Lakeflow pipelines. Destroy keeps the tables tied to the deleted pipeline during its restoration period, so a new pipeline writing the same table fails until then.', u:'pipelines/README.md' },
+      { n:'pipelines', d:'Lakeflow pipelines. Destroy keeps the tables of the deleted pipeline, so a new pipeline writing the same table fails until then.', u:'pipelines/README.md' },
       { n:'job_run', d:'Runs a job once as part of deploy. Covered in the jobs guide.', u:'jobs/README.md' }
     ]},
     { n:'Analytics and apps', d:'What people open and look at.', c:[
       { n:'dashboards', d:'AI/BI dashboards from a .lvdash.json file, bound to a SQL warehouse.', u:'dashboards/README.md' },
-      { n:'apps', d:'Databricks Apps: source code, resources and permissions.', u:'apps/README.md' },
-      { n:'alerts', d:'SQL alerts.', s:true },
-      { n:'Genie spaces', d:'Genie Agents defined in a bundle.', s:true }
-    ]},
-    { n:'Unity Catalog', d:'Governed data objects. Several of these need the direct deployment engine.', c:[
-      { n:'catalogs', d:'Catalogs. Direct engine only.', s:true },
-      { n:'schemas', d:'Schemas, with grants.', s:true },
-      { n:'volumes', d:'Volumes for files.', s:true },
-      { n:'registered models', d:'Models in Unity Catalog.', s:true },
-      { n:'external locations', d:'Storage locations. Direct engine only.', s:true },
-      { n:'secrets', d:'Unity Catalog secrets. Direct engine only.', s:true }
-    ]},
-    { n:'Compute', d:'Where code runs.', c:[
-      { n:'SQL warehouses', d:'SQL warehouses.', s:true },
-      { n:'clusters', d:'All-purpose clusters.', s:true },
-      { n:'cluster policies', d:'Policies. Direct engine only.', s:true },
-      { n:'instance pools', d:'Pools. Direct engine only.', s:true }
-    ]},
-    { n:'AI and ML', d:'Experiments, serving and search.', c:[
-      { n:'experiments', d:'MLflow experiments.', s:true },
-      { n:'serving endpoints', d:'Model serving endpoints.', s:true },
-      { n:'vector search', d:'Vector search endpoints and indexes.', s:true }
+      { n:'apps', d:'Databricks Apps: source code, resources and permissions.', u:'apps/README.md' }
     ]}
   ]},
   { n:'Commands', d:'The CLI commands of a bundle\'s life, and what each one changes in the workspace.', u:'core/commands.md', c:[
@@ -113,8 +91,8 @@ const DATA = { n:'Declarative Automation Bundles', d:'Formerly Databricks Asset 
     { n:'run', d:'Starts a job run, a pipeline update or an app.', u:'core/commands.md' },
     { n:'summary', d:'Prints names and URLs of what is deployed.', u:'core/commands.md' },
     { n:'destroy', d:'Deletes the resources and the uploaded files.', u:'core/commands.md' },
-    { n:'generate', d:'Writes YAML for an object that already exists in the workspace.', s:true },
-    { n:'deployment bind', d:'Links an existing object to a bundle resource, so the bundle manages it.', s:true }
+    { n:'generate', d:'Writes YAML for an object that already exists in the workspace.', u:'core/existing-resources.md' },
+    { n:'deployment bind', d:'Links an existing object to a bundle resource, so the bundle manages it.', u:'core/existing-resources.md' }
   ]},
   { n:'Authentication', d:'How the CLI signs in: on your machine, or from CI.', u:'auth/README.md', c:[
     { n:'OAuth U2M', d:'Your own sign-in with <code>databricks auth login</code>. For deploying from your machine. An exported <code>DATABRICKS_TOKEN</code> overrides it without warning.', u:'auth/README.md' },
@@ -161,8 +139,7 @@ function path(n) { const p = []; for (let m = n; m; m = m.parent) p.unshift(m.n)
 function show(n) {
   selected = n;
   let h = '<h2>' + n.n + '</h2><div class="path">' + path(n) + '</div><p>' + n.d + '</p>';
-  if (n.s) h += '<p class="soon">Not written yet. It will get its own folder in the repo.</p>';
-  else if (n.u) h += '<a class="go" href="' + REPO + n.u + '" target="_blank" rel="noopener">Open the guide &#8599;</a>';
+  if (n.u) h += '<a class="go" href="' + REPO + n.u + '" target="_blank" rel="noopener">Open the guide &#8599;</a>';
   info.innerHTML = h;
 }
 
@@ -183,7 +160,6 @@ function draw() {
     el('rect', { width: width(n), height: 30 }, g);
     el('text', { x: 12, y: 15 }, g).textContent = n.n;
     if (n.c) el('text', { class: 'count', x: width(n) - 12, y: 15, 'text-anchor': 'end' }, g).textContent = n.open ? '−' : '+' + n.c.length;
-    else if (n.s) el('text', { class: 'tag', x: width(n) - 12, y: 15, 'text-anchor': 'end' }, g).textContent = 'soon';
     else if (n.u) el('text', { class: 'ext', x: width(n) - 12, y: 15, 'text-anchor': 'end' }, g).textContent = '↗';
     const act = () => { if (n.c) n.open = !n.open; show(n); draw(); };
     g.addEventListener('click', act);

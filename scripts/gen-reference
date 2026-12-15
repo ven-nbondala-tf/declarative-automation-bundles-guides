@@ -2,11 +2,11 @@
 """Generate field reference tables from `databricks bundle schema`.
 
 Usage:
-  scripts/gen-reference                 write tables into the README files
+  scripts/gen-reference                 write the field tables into REFERENCE.md files
   scripts/gen-reference --counts        print resource and field counts only
   scripts/gen-reference --schema FILE   read a saved schema instead of running the CLI
 
-Each project folder listed in PROJECTS gets a table between
+Each project folder listed in PROJECTS gets a REFERENCE.md with a table between
 <!-- generated-start:KEY --> and <!-- generated-end:KEY -->. Text outside the markers is never touched.
 The Stage column is the schema's x-databricks-launch-stage value (for example GA or PUBLIC_PREVIEW), unmodified.
 A file tested-fields.txt in a project folder lists field paths (one per line) tested on this CLI version.
@@ -14,12 +14,12 @@ A file tested-fields.txt in a project folder lists field paths (one per line) te
 import json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# folder -> (resource key, README path)
+# folder -> (resource key, reference path)
 PROJECTS = {
     "jobs": ("jobs", "jobs/REFERENCE.md"),
-    "pipelines": ("pipelines", "pipelines/README.md"),
-    "dashboards": ("dashboards", "dashboards/README.md"),
-    "apps": ("apps", "apps/README.md"),
+    "pipelines": ("pipelines", "pipelines/REFERENCE.md"),
+    "dashboards": ("dashboards", "dashboards/REFERENCE.md"),
+    "apps": ("apps", "apps/REFERENCE.md"),
 }
 SHALLOW = ("targets", "resources", "environments")
 TOP_LEVEL = ("top-level", "core/configuration.md")
@@ -126,7 +126,7 @@ def table(rows, tested, version):
     lines = [f"Generated from `databricks bundle schema`, CLI v{version}. Do not edit between the markers.", "",
              f"| Field path | Type | Required | Stage | Tested | Description |", "|---|---|---|---|---|---|"]
     for p, t, r, d, prev, stage in rows:
-        mark = f"tested on CLI {version}" if p in tested else "not tested"
+        mark = "yes" if p in tested else ""
         if prev:
             d = (d + " (preview)").strip()
         lines.append(clean(f"| `{p}` | {t} | {r} | {stage} | {mark} | {d} |"))

@@ -1,10 +1,4 @@
 resources:
-  schemas:
-    sales:
-      catalog_name: ${var.catalog}
-      name: dab_jobs_${var.suffix}
-      comment: Created by the dab-jobs bundle. Removed by bundle destroy.
-
   jobs:
     daily_sales:
       name: dab-jobs-daily-sales-${var.suffix}
@@ -16,7 +10,7 @@ resources:
         - name: catalog
           default: ${var.catalog}
         - name: schema
-          default: ${resources.schemas.sales.name}
+          default: ${var.schema}
       environments:
         - environment_key: serverless
           spec:

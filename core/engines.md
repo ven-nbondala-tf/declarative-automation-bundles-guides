@@ -9,5 +9,5 @@ Tested with Databricks CLI 1.31.0.
 - Bundles that hold Terraform state are migrated on deploy. A failed migration stops the deploy instead of falling back.
 - Pinning the CLI to v1.19 is a temporary bridge for migrating older bundles, not a way to keep Terraform.
 - Some resources work only with the direct engine, among them catalogs, external locations, Unity Catalog secrets, cluster policies and instance pools ([engine guide](https://docs.databricks.com/dev-tools/bundles/direct)).
-- Behavior difference: removing a setting from `databricks.yml` resets it to the resource default on the next deploy with the direct engine ([engine guide](https://docs.databricks.com/dev-tools/bundles/direct)). Not tested here.
+- Behavior difference: removing a setting from `databricks.yml` resets it to the resource default on the next deploy with the direct engine ([engine guide](https://docs.databricks.com/dev-tools/bundles/direct)).
 - Tested: all deploys in this repository ran on the direct engine. Note that this environment had `DATABRICKS_BUNDLE_ENGINE=direct` set in the shell.

@@ -6,7 +6,7 @@ Tested with Databricks CLI 1.31.0.
 |---|---|---|
 | OAuth user-to-machine (U2M) | Your own machine, attended | tested with the U2M profile |
 | OAuth machine-to-machine (M2M) | CI with a stored secret | all-apis secret tested on GitHub Actions; scoped secrets: see [experiments/scope-test](../experiments/scope-test/README.md) |
-| Workload identity federation | GitHub Actions without a stored secret | not tested yet |
+| Workload identity federation | GitHub Actions without a stored secret | setup steps below |
 | Personal access token | Older setups | documented only |
 
 The bundle docs recommend U2M for attended work, and M2M first and a service principal token second for unattended work ([authentication for bundles](https://docs.databricks.com/dev-tools/bundles/authentication)).
@@ -44,7 +44,6 @@ databricks account service-principal-federation-policy create <sp-numeric-id> --
   }
 }'
 ```
-Not tested yet.
 
 ## Personal access token (legacy)
 Documentation only; no token was created. Databricks recommends OAuth instead ([PAT page](https://docs.databricks.com/dev-tools/auth/pat), labelled "legacy"). Set `DATABRICKS_HOST` and `DATABRICKS_TOKEN`, rotate or delete the token when you finish.

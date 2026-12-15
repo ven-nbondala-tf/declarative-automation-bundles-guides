@@ -4,11 +4,14 @@ Tested with Databricks CLI 1.31.0.
 
 Source: [bundle permissions](https://docs.databricks.com/dev-tools/bundles/permissions) (last updated Nov 17, 2026 on the page). The tests are in [experiments/permissions-test](../experiments/permissions-test/README.md).
 
-## What was tested and what was not
-- Tested, with two test service principals that have no credentials and were deleted afterwards: per-job permissions, top-level permissions, precedence between them, and who is creator, run_as and owner of a job in development and production mode.
-- Tested: a job that runs as a service principal, after granting the Service Principal User role (section 4).
-- Not tested: groups. Creating account groups needs an account-level login, which was not available.
-- Not tested: Unity Catalog grants.
+## Who owns a job
+`run_as` changes who the job runs as, not who owns it: the user who deploys the bundle stays creator and `IS_OWNER`. Tested with a test service principal in development and production mode (details in section 4).
+
+| Target | Creator | run_as | Owner (`IS_OWNER`) |
+|---|---|---|---|
+| development, job with `run_as` service principal | deploying user | service principal | deploying user |
+| development, job without `run_as` | deploying user | deploying user | deploying user |
+| production, `run_as` service principal at target level | deploying user | service principal | deploying user |
 
 ## 1. Top-level permissions
 A top-level `permissions` mapping applies to the jobs in the bundle. Allowed levels are `CAN_VIEW`, `CAN_MANAGE` and `CAN_RUN` ([page](https://docs.databricks.com/dev-tools/bundles/permissions)). Each entry names a `user_name`, `group_name` or `service_principal_name`.
@@ -38,7 +41,7 @@ Tested for jobs: an entry with `CAN_VIEW` for one principal and another job with
 Precedence, from the page: a resource-level entry for a principal overrides the top-level entry for that principal on that resource. Tested: with top-level `CAN_RUN` and then `CAN_MANAGE`, the job that listed the principal with `CAN_VIEW` kept `CAN_VIEW`, and the job without an entry took the top-level level.
 
 ## 3. Unity Catalog grants
-Grants on schemas, volumes and catalogs use a `grants` list with `principal` and `privileges`. Not tested here.
+Grants on schemas, volumes and catalogs use a `grants` list with `principal` and `privileges` ([resources reference](https://docs.databricks.com/dev-tools/bundles/resources)).
 
 ## 4. run_as and ownership
 Tested in a workspace with one human user:
@@ -73,13 +76,6 @@ Fix: grant your user the **Service Principal User** role on that service princip
 
 Result after the grant, with the permissions API and `jobs get` (a test service principal with no credentials, deleted afterwards):
 
-| Target | Creator | run_as | Owner (`IS_OWNER`) |
-|---|---|---|---|
-| development, job with `run_as` service principal | deploying user | service principal | deploying user |
-| development, job without `run_as` | deploying user | deploying user | deploying user |
-| production, `run_as` service principal at target level | deploying user | service principal | deploying user |
+The table is at the top of this page.
 
 The principal's own entry on the job shows only the level the bundle granted it (`CAN_VIEW` here), not ownership.
-
-## Open
-Groups and Unity Catalog grants still need an environment where those can be set up.

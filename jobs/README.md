@@ -5,20 +5,21 @@ Tested with Databricks CLI 1.31.0.
 This is the complete guide to Lakeflow Jobs in a bundle (formerly Databricks Asset Bundles). It starts with one realistic job you can deploy as it is, then covers every option worth knowing, each with YAML, when to use it and whether it was tested. Every field the `jobs` resource accepts is listed in [REFERENCE.md](REFERENCE.md).
 
 ## 1. What it deploys
-The main bundle in this folder creates a Unity Catalog schema and a job with three steps: a Python script writes an `orders` table, a notebook reads it back and checks the row count. Both run on serverless compute. `bundle destroy` removes the job and the schema.
+The main bundle in this folder creates one job with two tasks: a Python script writes an `orders` table into a schema you already have, and a notebook reads it back and checks the row count. Both run on serverless compute. `bundle destroy` removes the job. It does not drop the `orders` table, so drop it yourself when you are done: `DROP TABLE <catalog>.<schema>.orders`.
 
 The small bundle in [examples/](examples/README.md) holds one job per option below, so each option can be deployed and run on its own.
 
 ## 2. Prerequisites
 - Databricks CLI 1.31.0, signed in with `databricks auth login` ([auth](../auth/README.md)).
-- Permission to create jobs, and to create a schema in the catalog you set (default `workspace`).
+- An existing Unity Catalog schema, with `USE CATALOG` on its catalog and `USE SCHEMA`, `CREATE TABLE`, `SELECT` and `MODIFY` on the schema. The bundle takes `catalog` and `schema` variables with no defaults, so a deploy fails with a clear error if you forget them, and it never needs the right to create schemas. Create the schema once, outside the bundle, for example `CREATE SCHEMA <catalog>.<schema>`.
+- Permission to create jobs.
 - A clean shell: no `DATABRICKS_TOKEN`, `DATABRICKS_HOST` or `BUNDLE_VAR_*` left over ([why](../core/variables-and-targets.md#two-traps-in-your-shell)).
 
 ## 3. Folder layout
 ```
 jobs/
 ├── databricks.yml            bundle name, variables, include, sync, targets
-├── resources/daily_sales.yml the schema and the job
+├── resources/daily_sales.yml the job
 ├── src/write_orders.py       Python script task
 ├── src/read_orders.py        notebook task
 ├── examples/                 one small job per option, its own bundle
@@ -29,7 +30,7 @@ jobs/
 ## 4. databricks.yml explained line by line
 
 ```yaml
-# Jobs: a daily sales job that writes a table, then reads it, in a schema the bundle creates.
+# Jobs: a daily sales job that writes a table, then reads it, in a schema that already exists.
 bundle:
   name: dab-jobs
 
@@ -38,8 +39,9 @@ variables:
     description: Short unique text added to names so repeated runs do not collide.
     default: demo
   catalog:
-    description: Unity Catalog catalog that holds the schema.
-    default: workspace
+    description: Unity Catalog catalog of an existing schema. No default, so a deploy fails if it is missing.
+  schema:
+    description: Existing Unity Catalog schema the job writes to. No default, so a deploy fails if it is missing.
 
 include:
   - resources/*.yml
@@ -62,7 +64,7 @@ targets:
 
 - `bundle.name`: identifies the bundle in the workspace. The deployed state lives under this name.
 - `variables.suffix`: a short unique text added to every name, so two people or two runs never collide. Set it with `BUNDLE_VAR_suffix=<text>`.
-- `variables.catalog`: where the schema goes. A variable keeps the catalog out of the job definition.
+- `variables.catalog` and `variables.schema`: where the table goes. They have no default on purpose: a deploy without them stops at validate instead of writing to a catalog you did not choose. Set them with `BUNDLE_VAR_catalog=<catalog>` and `BUNDLE_VAR_schema=<schema>`.
 - `include: resources/*.yml`: keeps one file per resource group, so `databricks.yml` stays short.
 - `sync.exclude`: without it `bundle deploy` uploads this README and the reference to the workspace (we saw the file count drop from 4 to 2 in the pipelines project after adding it). Nothing in them is needed to run the job.
 - `targets.dev.mode: development`: prefixes names with `[dev <short name>]`, pauses schedules and triggers, and prefixes the schema name (`dev_<short name>_...`) ([deployment modes](https://docs.databricks.com/dev-tools/bundles/deployment-modes)).
@@ -73,12 +75,6 @@ The job file:
 
 ```yaml
 resources:
-  schemas:
-    sales:
-      catalog_name: ${var.catalog}
-      name: dab_jobs_${var.suffix}
-      comment: Created by the dab-jobs bundle. Removed by bundle destroy.
-
   jobs:
     daily_sales:
       name: dab-jobs-daily-sales-${var.suffix}
@@ -90,7 +86,7 @@ resources:
         - name: catalog
           default: ${var.catalog}
         - name: schema
-          default: ${resources.schemas.sales.name}
+          default: ${var.schema}
       environments:
         - environment_key: serverless
           spec:
@@ -114,18 +110,17 @@ resources:
               schema: "{{job.parameters.schema}}"
 ```
 
-- `resources.schemas.sales`: Unity Catalog schema created by the bundle, so the example needs no setup. Tested.
-- `parameters`: job-level parameters with defaults. The `schema` default is `${resources.schemas.sales.name}`, which in development mode is the prefixed name, so the tasks always use the real name.
+- `parameters`: job-level parameters with defaults. The defaults come from the `catalog` and `schema` variables.
 - `environments` and `environment_key`: serverless compute needs an environment for Python script tasks. `environment_version: "4"` worked on CLI 1.31.0.
 - `depends_on`: runs `read_orders` only after `write_orders` succeeds.
 - `spark_python_task.parameters`: arguments the script reads from `sys.argv`.
 - `notebook_task.base_parameters`: values for the notebook's widgets.
 - Paths such as `../src/write_orders.py` are relative to the YAML file that contains them, not to `databricks.yml`.
 
-Result on CLI 1.31.0: deploy creates the schema and the job, the run ends `TERMINATED SUCCESS`, and the schema holds `orders` with 3 rows (the `read_orders` task asserts it). Destroy deleted both resources. Tested.
+Result on CLI 1.31.0: validate without `catalog` or `schema` stops with `Error: no value assigned to required variable <name>` (it names one missing variable at a time). With both set, deploy creates the job, the run ends `TERMINATED SUCCESS`, and the schema holds `orders` with 3 rows (the `read_orders` task asserts it). Destroy deleted the job and left the table, as expected. Tested.
 
-## 5. Options you are most likely to need
-Each block below is copied from [examples/](examples/) and was deployed there, unless marked "not tested".
+## 5. Options you need most often
+Each block below is copied from [examples/](examples/), where it was deployed. A heading marked "(tested)" also ran.
 
 ### Task types
 Why: pick the task that matches the code you have. One job in the example bundle runs all of them and ended `TERMINATED SUCCESS`. Tested.
@@ -218,7 +213,7 @@ Notes from the test:
 - A SQL task needs a warehouse. A `lookup` on the warehouse name returned its ID.
 - `condition_task` outputs `true` or `false`; downstream tasks pick one with `depends_on.outcome`.
 - `run_job_task.job_id` takes `${resources.jobs.child.id}`, so the bundle controls the child.
-- The pipeline in this example gets its own schema. Destroy keeps the tables tied to the deleted pipeline during its restoration period, and a new pipeline writing the same table fails until then ([finding](../pipelines/README.md#errors-we-hit)).
+- The pipeline in this example gets its own schema. Destroy keeps the tables of a deleted pipeline, and a new pipeline writing the same table fails until you release it ([finding](../pipelines/README.md#errors-we-hit)).
 
 ### Retries, timeouts, run_if, health, concurrency and queue
 Why: make a job survive a flaky step, stop a runaway task, alert on long runs and control overlapping runs. Tested: deployed and run on CLI 1.31.0. Docs: [run if](https://docs.databricks.com/jobs/run-if), [retries](https://docs.databricks.com/jobs/repair-job-failures), [settings](https://docs.databricks.com/jobs/settings).
@@ -456,18 +451,20 @@ Tested.
 cd jobs
 export DATABRICKS_CONFIG_PROFILE=<profile>
 export BUNDLE_VAR_suffix=<suffix>
+export BUNDLE_VAR_catalog=<catalog>
+export BUNDLE_VAR_schema=<schema>
 databricks bundle validate
 databricks bundle plan
 databricks bundle deploy
 databricks bundle run daily_sales
 ```
-Why: validate checks the YAML and your access, plan shows what deploy will change, deploy creates the schema and job, run starts it and prints each task's output.
+Why: validate checks the YAML and your access, plan shows what deploy will change, deploy creates the job, run starts it and prints each task's output.
 
 ## 8. Deploy from GitHub with OAuth machine-to-machine
-Workflow: `.github/workflows/jobs-oauth-m2m.yml`. It runs on `workflow_dispatch` only, with `contents: read`, one deploy at a time, and always ends with destroy. Add the GitHub secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET`. Setup of the service principal: [auth](../auth/README.md). The service principal also needs `CREATE SCHEMA` on the catalog for this bundle. Not tested on GitHub yet.
+Workflow: `.github/workflows/jobs-oauth-m2m.yml`. It runs on `workflow_dispatch` only, with `contents: read`, one deploy at a time, and always ends with destroy. Add the GitHub secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, `DATABRICKS_CLIENT_SECRET`, `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA` (the last two feed `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema`). Setup of the service principal: [auth](../auth/README.md). The service principal needs `USE CATALOG` on the catalog and `USE SCHEMA`, `CREATE TABLE`, `SELECT` and `MODIFY` on the schema. It does not need `CREATE SCHEMA`.
 
 ## 9. Deploy from GitHub with workload identity federation
-Workflow: `.github/workflows/jobs-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID`; no client secret. Setup of the federation policy: [auth](../auth/README.md). Not tested yet.
+Workflow: `.github/workflows/jobs-workload-identity.yml`, with `id-token: write` and `environment: dev`. Add the secrets `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, `DATABRICKS_CATALOG` and `DATABRICKS_SCHEMA`; no client secret. The federated identity needs the same grants on the schema as above. Setup of the federation policy: [auth](../auth/README.md).
 
 ## 10. Check it worked
 ```bash
@@ -481,7 +478,7 @@ Change the YAML and deploy again: the plan shows `update`. Remove everything wit
 ```bash
 databricks bundle destroy --auto-approve
 ```
-Destroy deletes the job, the schema and the uploaded files. `bundle validate` leaves an empty `/Workspace/Users/<you>/.bundle/<bundle-name>` folder; delete it with `databricks workspace delete --recursive <path>` ([commands](../core/commands.md#validate-creates-a-folder)).
+Destroy deletes the job and the uploaded files. The `orders` table stays; drop it with `DROP TABLE <catalog>.<schema>.orders`. `bundle validate` leaves an empty `/Workspace/Users/<you>/.bundle/<bundle-name>` folder; delete it with `databricks workspace delete --recursive <path>` ([commands](../core/commands.md#validate-creates-a-folder)).
 
 ## 12. Errors we hit
 - A Python script task with no environment:
@@ -496,7 +493,7 @@ Destroy deletes the job, the schema and the uploaded files. `bundle validate` le
   Unable to access the notebook "experiments/scope-test/src/hello" in the repository. Either it does not exist, or the identity used to run this job, <user>, lacks the required permissions.
   ```
   Fix: push the file, or correct the path.
-- A pipeline task fails on the second deploy because destroy keeps the tables tied to the deleted pipeline during its restoration period. Reproduced in a clean environment:
+- A pipeline task fails on the second deploy because the tables of the deleted pipeline were retained. Reproduced in a clean environment:
   ```
   Task pipeline failed with message: Workload failed, see run output for details.
   Update <id> has failed while trying to update table 'workspace.default.<table>'. Table `workspace`.`default`.`<table>` is already managed by pipeline <old-pipeline-id>. A table can be managed by only one pipeline at a time. If the pipeline was deleted recently, the table may still be associated with the original pipeline during the pipeline's restoration period.

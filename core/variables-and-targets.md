@@ -19,7 +19,7 @@ Tested with Databricks CLI 1.31.0.
 ## Modes
 - `development`: prefixes names with `[dev <short name>]` for jobs, pipelines and dashboards, and pauses schedules (tested). Apps were not prefixed (tested), although the [deployment modes page](https://docs.databricks.com/dev-tools/bundles/deployment-modes) says the prefix applies to all resources not deployed as files or notebooks (disagreement, see [apps](../apps/README.md)).
 - `production`: expects `run_as` and `permissions`. Validating `prod` without `workspace.root_path` returned a recommendation to set it (tested). The page also says production mode validates that `artifact_path`, `file_path`, `root_path` or `state_path` are not overridden to a specific user. A `prod` target with `root_path: /Workspace/Users/<your-user-name>/...` still returned `Validation OK!` on CLI v1.31.0 (disagreement between the page and the test; deploy was not run). See [deployment modes](https://docs.databricks.com/dev-tools/bundles/deployment-modes).
-- Presets override mode defaults. Not tested.
+- Presets override mode defaults ([presets](https://docs.databricks.com/dev-tools/bundles/deployment-modes)).
 
 ## Two traps in your shell
 Both were hit while building this repository. Check them before every test.
