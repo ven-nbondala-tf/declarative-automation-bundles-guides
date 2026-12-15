@@ -30,6 +30,13 @@ jobs:
       DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
 
     steps:
+      - name: Mask the account and workspace IDs
+        run: |
+          meta=$(curl -fsS --max-time 20 "${DATABRICKS_HOST%/}/.well-known/databricks-config" || true)
+          for key in account_id workspace_id; do
+            value=$(printf '%s' "$meta" | python3 -c "import sys,json; print(json.load(sys.stdin).get('$key',''))" 2>/dev/null || true)
+            if [ -n "$value" ]; then echo "::add-mask::$value"; fi
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
