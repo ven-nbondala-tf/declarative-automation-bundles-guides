@@ -65,3 +65,15 @@ A profile with only `host`, `client_id` and `scopes`, plus the client ID and sec
 Error: failed during request visitor: default auth: cannot configure default credentials, please check https://docs.databricks.com/en/dev-tools/auth.html#databricks-client-unified-authentication to configure credentials for your preferred authentication method. Config: host=<host>, account_id=<account-id>, workspace_id=<workspace-id>, profile=scoped, client_id=<client-id>, client_secret=***. Env: DATABRICKS_HOST, DATABRICKS_CONFIG_PROFILE, DATABRICKS_CLIENT_ID, DATABRICKS_CLIENT_SECRET
 ```
 Adding `auth_type = oauth-m2m` to the profile fixes it. A secret that is not valid for the client ID fails differently: `error getting token: ... {"error":"invalid_client", ... "error_description":"Client authentication failed"}`.
+
+## Result with one all-apis secret and four profile scope sets
+Same secret, same bundle, one profile per leg. No leg printed `does not have required scopes`.
+
+| Scopes in the profile | validate | deploy | run | destroy |
+|---|---|---|---|---|
+| `workspace,jobs` | OK | OK | `TERMINATED SUCCESS` | OK |
+| `workspace,jobs,identity` | OK | OK | `TERMINATED SUCCESS` | OK |
+| `bundle,bundle-deployments,workspace,jobs` | OK | OK | `TERMINATED SUCCESS` | OK |
+| `all-apis` (control) | OK | OK | `TERMINATED SUCCESS` | OK |
+
+The smallest set that passed all four steps is `workspace,jobs`. `jobs` alone fails at validate (missing `workspace`), and a bundle with a job needs `jobs` to create and run it. `identity` and the two bundle scopes were not needed for this one-job bundle. Other resource types need their own scopes, for example `pipelines` for a pipeline.
