@@ -4,8 +4,6 @@ Declarative Automation Bundles (formerly Databricks Asset Bundles, or DABs) let 
 
 This repository is a practical guide to bundles. Each object type has its own small project that you can deploy as it is, and a README that explains every step and why it is needed. Every example was deployed and destroyed, and run where the object runs, on a real Databricks workspace. Anything marked tested ran on Databricks CLI 1.31.0. Everything else links to the Databricks documentation it comes from.
 
-Every test in this repo ran on a Databricks workspace with Databricks CLI 1.31.0.
-
 ## The map
 
 ```mermaid
@@ -35,24 +33,6 @@ mindmap
       Analytics and apps
         dashboards
         apps
-        alerts
-        Genie spaces
-      Unity Catalog
-        catalogs
-        schemas
-        volumes
-        registered models
-        external locations
-        secrets
-      Compute
-        SQL warehouses
-        clusters
-        cluster policies
-        instance pools
-      AI and ML
-        experiments
-        serving endpoints
-        vector search
     Commands
       init
       validate
@@ -185,6 +165,11 @@ While building this guide we found behaviour that the documentation does not des
 - With `cascade_on_destroy` omitted, `bundle destroy` prints that it will delete a pipeline's tables, but the tables are retained (retaining is documented; the message is not). ([written up in pipelines](pipelines/README.md#12-errors-we-hit))
 - An exported `DATABRICKS_TOKEN` quietly overrides your OAuth login. ([written up in variables and targets](core/variables-and-targets.md#an-exported-token-overrides-your-oauth-login))
 - `BUNDLE_VAR_*` variables left in your shell replace the defaults in `databricks.yml` without a warning. ([written up in variables and targets](core/variables-and-targets.md#bundle_var_-overrides-the-defaults-in-databricksyml))
+- `workspace` is the first scope a deploy needs: `bundle validate` fails with `Provided OAuth token does not have required scopes: workspace` when it is missing. ([written up in the scope test](experiments/scope-test/README.md#answer))
+- `run_as` changes who runs the job, not who owns it: the deploying user stays creator and owner. ([written up in permissions](core/permissions.md#4-run_as-and-ownership))
+- `bundle generate` without `bundle deployment bind` creates a second copy on the next deploy. ([written up in existing resources](core/existing-resources.md#2-deploying-without-bind-creates-a-copy-tested))
+- Every declared variable needs a value in every target, even a target that does not use it. ([written up in variables and targets](core/variables-and-targets.md#every-declared-variable-needs-a-value-in-every-target-tested))
+- The workload identity token's audience was `<workspace-url>/oidc/v1/token`, not the account ID the docs recommend. ([written up in auth](auth/README.md#without-a-matching-policy-tested))
 
 ## Keeping it current
 

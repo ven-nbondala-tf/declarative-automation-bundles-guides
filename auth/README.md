@@ -5,7 +5,7 @@ Tested with Databricks CLI 1.31.0.
 | Type | Use it for | Status in this guide |
 |---|---|---|
 | OAuth user-to-machine (U2M) | Your own machine, attended | tested with the U2M profile |
-| OAuth machine-to-machine (M2M) | CI with a stored secret | all-apis secret tested on GitHub Actions; narrower scopes: see [experiments/scope-test](../experiments/scope-test/README.md) |
+| OAuth machine-to-machine (M2M) | CI with a stored secret | tested on GitHub Actions: a secret limited to `workspace` plus the object's scope works, `all-apis` is the simple fallback ([scope test](../experiments/scope-test/README.md)) |
 | Workload identity federation | GitHub Actions without a stored secret | setup steps below |
 | Personal access token | Older setups | documented only |
 
@@ -20,7 +20,7 @@ The bundle docs recommend U2M for attended work, and M2M first and a service pri
 ## OAuth M2M: unattended with a service principal secret
 1. Create a service principal for CI. Why: a machine identity keeps CI apart from a person.
 2. Give it the entitlement `workspace-access`. Why: without it, the first call fails with `403 This API is disabled for users without the databricks-sql-access or workspace-access or workspace-consume entitlements` (tested).
-3. Generate an OAuth secret and pick its scopes (`workspace` and `jobs` are enough for a one-job bundle) ([scoped OAuth secrets](https://docs.databricks.com/dev-tools/auth/oauth-m2m)). Why: the scopes decide what the secret can call. Pick `all-apis` for bundle deploys (tested, see [Scopes](#scopes-for-bundle-deploys-tested)).
+3. Generate an OAuth secret and pick its scopes (`workspace` and `jobs` are enough for a one-job bundle) ([scoped OAuth secrets](https://docs.databricks.com/dev-tools/auth/oauth-m2m)). Why: the scopes decide what the secret can call. Use `workspace` plus the object's own scope, for example `workspace,jobs` for a job bundle (tested, see [Scopes](#scopes-for-bundle-deploys-tested) and the [scope test](../experiments/scope-test/README.md)). `all-apis` is the simple fallback that works for every bundle.
 4. Store `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET` as GitHub secrets. Why: the CLI reads these three variables, and a secret is masked in logs, which a repository variable is not.
 5. The workflow `jobs-oauth-m2m.yml` runs validate, deploy, run and destroy.
 
@@ -74,7 +74,7 @@ Error: failed during request visitor: github-oidc auth: Post "<workspace-url>/oi
 The subject shows the numeric form for a repository created after July 15, 2026. If you cannot create the policy, because you have no access to the account console, use the OAuth M2M secret above.
 
 ## Personal access token (legacy)
-Documentation only; no token was created. Databricks recommends OAuth instead ([PAT page](https://docs.databricks.com/dev-tools/auth/pat), labelled "legacy"). Set `DATABRICKS_HOST` and `DATABRICKS_TOKEN`, rotate or delete the token when you finish.
+Databricks recommends OAuth instead ([PAT page](https://docs.databricks.com/dev-tools/auth/pat), labelled "legacy"). Set `DATABRICKS_HOST` and `DATABRICKS_TOKEN`, rotate or delete the token when you finish.
 
 ## Trap: an exported token overrides OAuth
 - Symptom: `databricks auth describe` says `Authenticated with: pat` after a U2M login.
