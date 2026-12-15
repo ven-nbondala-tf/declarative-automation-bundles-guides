@@ -4,6 +4,8 @@ Declarative Automation Bundles (formerly Databricks Asset Bundles, or DABs) let 
 
 This repository is a practical guide to bundles. Each object type has its own small project that you can deploy as it is, and a README that explains every step and why it is needed. Every example was deployed and destroyed, and run where the object runs, on a real Databricks workspace. Anything marked tested ran on Databricks CLI 1.31.0. Everything else links to the Databricks documentation it comes from.
 
+This guide covers jobs, pipelines, dashboards and apps. Unity Catalog objects such as catalogs and schemas are often managed separately, for example with Terraform, and aren't covered here.
+
 ## The map
 
 ```mermaid
