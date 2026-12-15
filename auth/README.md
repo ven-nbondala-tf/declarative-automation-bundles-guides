@@ -5,7 +5,7 @@ Tested with Databricks CLI 1.31.0.
 | Type | Use it for | Status in this guide |
 |---|---|---|
 | OAuth user-to-machine (U2M) | Your own machine, attended | tested with the U2M profile |
-| OAuth machine-to-machine (M2M) | CI with a stored secret | all-apis secret tested on GitHub Actions; scoped secrets: see [experiments/scope-test](../experiments/scope-test/README.md) |
+| OAuth machine-to-machine (M2M) | CI with a stored secret | all-apis secret tested on GitHub Actions; narrower scopes: see [experiments/scope-test](../experiments/scope-test/README.md) |
 | Workload identity federation | GitHub Actions without a stored secret | setup steps below |
 | Personal access token | Older setups | documented only |
 
@@ -20,9 +20,28 @@ The bundle docs recommend U2M for attended work, and M2M first and a service pri
 ## OAuth M2M: unattended with a service principal secret
 1. Create a service principal for CI. Why: a machine identity keeps CI apart from a person.
 2. Give it the entitlement `workspace-access`. Why: without it, the first call fails with `403 This API is disabled for users without the databricks-sql-access or workspace-access or workspace-consume entitlements` (tested).
-3. Generate an OAuth secret and pick its scopes ([scoped OAuth secrets](https://docs.databricks.com/dev-tools/auth/oauth-m2m)). Why: a scoped secret limits what a leaked secret can call. In our test an all-apis secret deployed a job, and jobs-only and jobs+sql secrets failed at validate, see [experiments/scope-test](../experiments/scope-test/README.md).
+3. Generate an OAuth secret and pick its scopes ([scoped OAuth secrets](https://docs.databricks.com/dev-tools/auth/oauth-m2m)). Why: the scopes decide what the secret can call. Pick `all-apis` for bundle deploys (tested, see [Scopes](#scopes-for-bundle-deploys-tested)).
 4. Store `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET` as GitHub secrets. Why: the CLI reads these three variables, and a secret is masked in logs, which a repository variable is not.
 5. The workflow `jobs-oauth-m2m.yml` runs validate, deploy, run and destroy.
+
+## Scopes for bundle deploys (tested)
+Scopes are requested at login, in the profile, not stored in the secret. A profile for a scoped token needs `auth_type`:
+```ini
+[scoped]
+host = <workspace-url>
+client_id = <client-id>
+auth_type = oauth-m2m
+scopes = all-apis
+```
+Keep `DATABRICKS_CLIENT_SECRET` in the environment, not in the profile.
+
+| Scopes | validate | deploy | run | destroy |
+|---|---|---|---|---|
+| `all-apis` | OK | OK | OK | OK |
+| `jobs` | 403 | not reached | not reached | 403 |
+| `jobs,sql` | 403 | not reached | not reached | 403 |
+
+`jobs` and `jobs,sql` fail at validate with `Provided OAuth token does not have required scopes` (403), because validate reads workspace files. For now use `all-apis`. The smallest working scope set will be added here after it is tested. Without `auth_type = oauth-m2m` the profile fails with `default auth: cannot configure default credentials`. Details and exact errors: [experiments/scope-test](../experiments/scope-test/README.md).
 
 ## Workload identity federation: GitHub Actions without a stored secret
 Status labels, exactly as the docs give them: the [GitHub Actions page](https://docs.databricks.com/dev-tools/ci-cd/github) says "This feature is in Public Preview." The [general authentication page](https://docs.databricks.com/dev-tools/auth/) lists OAuth token federation as "Recommended" and shows no status label.

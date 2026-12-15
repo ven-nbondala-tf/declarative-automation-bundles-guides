@@ -25,10 +25,39 @@ All three secrets were set, with the same length, so the failure is not a missin
 
 ## Cause we found in the source
 - The Databricks SDK requests the scope `all-apis` unless told otherwise (`config/config.go`, `var defaultScopes = []string{"all-apis"}`, and the field comment "If Scopes is nil or empty, the default ["all-apis"] scope will be used").
-- A secret that does not carry `all-apis` cannot be exchanged for an `all-apis` token. That matches the failure; it is the likely cause and is being confirmed by the second run.
+- A secret that does not carry `all-apis` cannot be exchanged for an `all-apis` token. That matches the failure; it explains why a secret without `all-apis` cannot be used with the default request.
 - The SDK has a `Scopes` setting. Its own comment says it is experimental, may change or be removed, and "You cannot set Scopes via environment variables."
 - The CLI saves scopes in a profile: `databricks auth login --scopes jobs,pipelines,clusters` writes `scopes = jobs,pipelines,clusters` ([CLI acceptance test](https://github.com/databricks/cli/blob/main/acceptance/cmd/auth/login/with-scopes/out.databrickscfg)).
 - The bundle `workspace` settings have no `scopes` key.
 
-## Second run
-The workflow now writes a profile for each leg with `scopes = all-apis`, `jobs` or `jobs,sql`, and uses it with the secret in `DATABRICKS_CLIENT_SECRET`. Results go here after the run.
+## Result with a profile per scope set
+Each leg writes a profile with `host`, `client_id`, `auth_type = oauth-m2m` and `scopes`, and takes the client secret from `DATABRICKS_CLIENT_SECRET` in the environment.
+
+| Scopes in the profile | validate | deploy | run | destroy |
+|---|---|---|---|---|
+| `all-apis` | OK | created the job | `TERMINATED SUCCESS` | 1 deleted |
+| `jobs` | failed | not reached | not reached | failed |
+| `jobs,sql` | failed | not reached | not reached | failed |
+
+For `jobs` and `jobs,sql`, validate fails on its first workspace call, because validate reads workspace files:
+```
+Error: Provided OAuth token does not have required scopes: <scopes> [ReqId: <id>] (403 403)
+API error_code: 403
+```
+Destroy fails the same way when it reads the saved state:
+```
+Error: reading resources.json: opening: Provided OAuth token does not have required scopes: <scopes>
+Error: reading terraform.tfstate: opening: Provided OAuth token does not have required scopes: <scopes>
+```
+
+## What to use
+- Use a secret with `all-apis` for bundle deploys. It is the only scope set that passed validate, deploy, run and destroy.
+- `jobs` and `jobs,sql` are too narrow: the token is accepted, but the workspace file calls are refused.
+- The smallest working set is not known yet. It will be listed here after the next test.
+
+## The profile needs `auth_type = oauth-m2m`
+A profile with only `host`, `client_id` and `scopes`, plus the client ID and secret in the environment, fails on every command, for every secret:
+```
+Error: failed during request visitor: default auth: cannot configure default credentials, please check https://docs.databricks.com/en/dev-tools/auth.html#databricks-client-unified-authentication to configure credentials for your preferred authentication method. Config: host=<host>, account_id=<account-id>, workspace_id=<workspace-id>, profile=scoped, client_id=<client-id>, client_secret=***. Env: DATABRICKS_HOST, DATABRICKS_CONFIG_PROFILE, DATABRICKS_CLIENT_ID, DATABRICKS_CLIENT_SECRET
+```
+Adding `auth_type = oauth-m2m` to the profile fixes it. A secret that is not valid for the client ID fails differently: `error getting token: ... {"error":"invalid_client", ... "error_description":"Client authentication failed"}`.
