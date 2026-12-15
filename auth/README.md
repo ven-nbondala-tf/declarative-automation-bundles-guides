@@ -20,7 +20,7 @@ The bundle docs recommend U2M for attended work, and M2M first and a service pri
 ## OAuth M2M: unattended with a service principal secret
 1. Create a service principal for CI. Why: a machine identity keeps CI apart from a person.
 2. Give it the entitlement `workspace-access`. Why: without it, the first call fails with `403 This API is disabled for users without the databricks-sql-access or workspace-access or workspace-consume entitlements` (tested).
-3. Generate an OAuth secret and pick its scopes ([scoped OAuth secrets](https://docs.databricks.com/dev-tools/auth/oauth-m2m)). Why: the scopes decide what the secret can call. Pick `all-apis` for bundle deploys (tested, see [Scopes](#scopes-for-bundle-deploys-tested)).
+3. Generate an OAuth secret and pick its scopes (`workspace` and `jobs` are enough for a one-job bundle) ([scoped OAuth secrets](https://docs.databricks.com/dev-tools/auth/oauth-m2m)). Why: the scopes decide what the secret can call. Pick `all-apis` for bundle deploys (tested, see [Scopes](#scopes-for-bundle-deploys-tested)).
 4. Store `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET` as GitHub secrets. Why: the CLI reads these three variables, and a secret is masked in logs, which a repository variable is not.
 5. The workflow `jobs-oauth-m2m.yml` runs validate, deploy, run and destroy.
 
@@ -41,6 +41,7 @@ Keep `DATABRICKS_CLIENT_SECRET` in the environment, not in the profile.
 | `jobs` | 403 | not reached | not reached | 403 |
 | `jobs,sql` | 403 | not reached | not reached | 403 |
 | `workspace,jobs` | OK | OK | OK | OK |
+| secret limited to `workspace,jobs` | OK | OK | OK | OK |
 
 `jobs` and `jobs,sql` fail at validate with `Provided OAuth token does not have required scopes` (403), because validate reads workspace files. The missing scope is `workspace`. In a GitHub Actions log the name showed as `***`, because the catalog name `workspace` was stored as a secret and GitHub masks every secret value. Store non-sensitive names such as catalog and schema as repository variables, not secrets. `workspace,jobs` is the smallest set that passed all four steps for a one-job bundle. Each resource type needs its own scope, for example `pipelines` for a pipeline bundle. Use `all-apis` if you do not want to maintain the list. Without `auth_type = oauth-m2m` the profile fails with `default auth: cannot configure default credentials`. Details and exact errors: [experiments/scope-test](../experiments/scope-test/README.md).
 

@@ -77,3 +77,13 @@ Same secret, same bundle, one profile per leg. No leg printed `does not have req
 | `all-apis` (control) | OK | OK | `TERMINATED SUCCESS` | OK |
 
 The smallest set that passed all four steps is `workspace,jobs`. `jobs` alone fails at validate (missing `workspace`), and a bundle with a job needs `jobs` to create and run it. `identity` and the two bundle scopes were not needed for this one-job bundle. Each resource type needs its own scope, for example `pipelines` for a pipeline bundle.
+
+## Result with a secret limited to `workspace,jobs`
+The secret was created for the service principal with the scopes `workspace` and `jobs` only (the secret create call takes a `scopes` list), and the profile requests the same scopes. The control uses an `all-apis` secret.
+
+| Secret | validate | deploy | run | destroy |
+|---|---|---|---|---|
+| limited to `workspace,jobs` | OK | OK | `TERMINATED SUCCESS` | OK |
+| `all-apis` (control) | OK | OK | `TERMINATED SUCCESS` | OK |
+
+A secret limited to `workspace,jobs` is enough to validate, deploy, run and destroy a one-job bundle. The log had no `does not have required scopes` line, and the scope names are readable now that catalog and schema are repository variables.
