@@ -1,0 +1,12 @@
+resources:
+  pipelines:
+    numbers:
+      name: dab-pipelines-numbers-${var.suffix}
+      serverless: true
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+      # Delete the tables together with the pipeline on destroy.
+      cascade_on_destroy: true
+      libraries:
+        - file:
+            path: ../src/numbers.sql

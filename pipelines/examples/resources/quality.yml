@@ -1,0 +1,23 @@
+resources:
+  pipelines:
+    expectations:
+      name: dab-pipelines-examples-expectations-${var.suffix}
+      serverless: true
+      catalog: workspace
+      schema: ${resources.schemas.examples.name}
+      cascade_on_destroy: true
+      libraries:
+        - file:
+            path: ../src/orders_expectations.sql
+        - file:
+            path: ../src/expectations.py
+
+    failing_expectation:
+      name: dab-pipelines-examples-failing-${var.suffix}
+      serverless: true
+      catalog: workspace
+      schema: ${resources.schemas.examples.name}
+      cascade_on_destroy: true
+      libraries:
+        - file:
+            path: ../src/fail_orders.sql

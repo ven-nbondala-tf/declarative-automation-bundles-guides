@@ -19,6 +19,51 @@ sync:
     - README.md
 
 resources:
+  pipelines:
+    view_pl:
+      name: dab-permissions-pl-view-${var.suffix}
+      serverless: true
+      catalog: workspace
+      schema: default
+      libraries:
+        - file:
+            path: ./src/pl.sql
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_VIEW
+
+    run_pl:
+      name: dab-permissions-pl-run-${var.suffix}
+      serverless: true
+      catalog: workspace
+      schema: default
+      libraries:
+        - file:
+            path: ./src/pl.sql
+      permissions:
+        - service_principal_name: ${var.sp_b}
+          level: CAN_RUN
+
+    plain_pl:
+      name: dab-permissions-pl-plain-${var.suffix}
+      serverless: true
+      catalog: workspace
+      schema: default
+      libraries:
+        - file:
+            path: ./src/pl.sql
+
+    run_as_pl:
+      name: dab-permissions-pl-run-as-${var.suffix}
+      serverless: true
+      catalog: workspace
+      schema: default
+      libraries:
+        - file:
+            path: ./src/pl.sql
+      run_as:
+        service_principal_name: ${var.sp_a}
+
   jobs:
     run_as_job:
       name: dab-permissions-run-as-${var.suffix}

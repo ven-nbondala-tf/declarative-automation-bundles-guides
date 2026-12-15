@@ -148,7 +148,7 @@ Each project folder stands on its own. You can copy one folder and its workflow 
 
 ## What each object folder contains
 
-Every object folder has the same files and sections, so once you have read one, you know your way around the others.
+Every object folder has the same files and the same order of sections, so once you have read one, you know your way around the others.
 
 - `databricks.yml`: a working bundle for that object.
 - `src/`: the code or file the object runs or shows.
@@ -157,11 +157,11 @@ Every object folder has the same files and sections, so once you have read one, 
   2. Prerequisites
   3. Folder layout
   4. databricks.yml explained line by line, with why each line is there
-  5. The options you need most often, each with YAML, when to use it and whether it was tested
+  5. The options you need most often, each with YAML, why you would use it and a link to the documentation
   6. Permissions for this object
   7. Deploy from your machine
-  8. Deploy from GitHub with OAuth machine-to-machine
-  9. Deploy from GitHub with workload identity federation
+  8. Deploy from GitHub with OAuth machine-to-machine (for objects that have a workflow in `.github/workflows/`)
+  9. Deploy from GitHub with workload identity federation (same)
   10. Check it worked
   11. Update and destroy
   12. Errors we hit, with the exact message
@@ -182,7 +182,7 @@ Every object folder has the same files and sections, so once you have read one, 
 While building this guide we found behaviour that the documentation does not describe, or describes differently. Each finding is written up where it applies, with the CLI version and the exact output. A few examples:
 
 - `bundle validate` creates an empty folder in your workspace. ([written up in commands](core/commands.md#validate-creates-a-folder))
-- With `cascade_on_destroy` omitted, `bundle destroy` prints that it will delete a pipeline's tables, but the tables are retained (retaining is documented; the message is not). ([written up in pipelines](pipelines/README.md#errors-we-hit))
+- With `cascade_on_destroy` omitted, `bundle destroy` prints that it will delete a pipeline's tables, but the tables are retained (retaining is documented; the message is not). ([written up in pipelines](pipelines/README.md#10-errors-we-hit))
 - An exported `DATABRICKS_TOKEN` quietly overrides your OAuth login. ([written up in variables and targets](core/variables-and-targets.md#an-exported-token-overrides-your-oauth-login))
 - `BUNDLE_VAR_*` variables left in your shell replace the defaults in `databricks.yml` without a warning. ([written up in variables and targets](core/variables-and-targets.md#bundle_var_-overrides-the-defaults-in-databricksyml))
 

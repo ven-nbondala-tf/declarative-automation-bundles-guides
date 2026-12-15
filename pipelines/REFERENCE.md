@@ -13,9 +13,9 @@ Generated from `databricks bundle schema`, CLI v1.31.0. Do not edit between the 
 |---|---|---|---|---|---|
 | `allow_duplicate_names` | boolean | no | GA |  | If false, deployment will fail if name conflicts with that of another pipeline. Ignored when `parent_path` is set. A pipeline in a workspace folder must have a name that is unique within that folder, and creation fails if the folder already contains an object with the same name. |
 | `budget_policy_id` | string | no | PUBLIC_PREVIEW |  | [Public Preview] ID (UUID) of the serverless budget policy applied to this pipeline. Only supported for serverless pipelines. |
-| `cascade_on_destroy` | boolean | no |  |  | Whether destroying the pipeline also deletes its datasets (MVs, STs, Views). Defaults to true (the server default). Set to false to retain the datasets when the pipeline is deleted. Only affects the delete operation. |
+| `cascade_on_destroy` | boolean | no |  | yes | Whether destroying the pipeline also deletes its datasets (MVs, STs, Views). Defaults to true (the server default). Set to false to retain the datasets when the pipeline is deleted. Only affects the delete operation. |
 | `catalog` | string | no | GA | yes | A catalog in Unity Catalog to publish data from this pipeline to. Tables are published to the schema set in `schema` (or the legacy `target`) inside this catalog, for example `catalog`.`schema`.`table`; source code can also use fully qualified names to write to other schemas and catalogs. If `catalog` is not specified, the pipeline uses the legacy Hive metastore. |
-| `channel` | string | no | GA |  | Release channel that selects the pipeline runtime version: `CURRENT` (the default) or `PREVIEW`, which runs on the upcoming runtime release. |
+| `channel` | string | no | GA | yes | Release channel that selects the pipeline runtime version: `CURRENT` (the default) or `PREVIEW`, which runs on the upcoming runtime release. |
 | `clusters` | array of object | no | GA |  | Cluster settings for this pipeline deployment. Applies to classic (non-serverless) pipelines. Omit this field when `serverless` is `true`. |
 | `clusters[].apply_policy_default_values` | boolean | no | GA |  | Note: This field won't be persisted. Only API users will check this field. |
 | `clusters[].autoscale` | object | no | GA |  | Parameters needed in order to automatically scale clusters up and down based on load. Note: autoscaling works best with DB runtime versions 3.0 or later. |
@@ -96,17 +96,17 @@ Generated from `databricks bundle schema`, CLI v1.31.0. Do not edit between the 
 | `clusters[].spark_conf` | map of string | no | GA |  | An object containing a set of optional, user-specified Spark configuration key-value pairs. See :method:clusters/create for more details. |
 | `clusters[].spark_env_vars` | map of string | no | GA |  | An object containing a set of optional, user-specified environment variable key-value pairs. Please note that key-value pair of the form (X,Y) will be exported as is (i.e., `export X='Y'`) while launching the driver and workers. In order to specify an additional set of `SPARK_DAEMON_JAVA_OPTS`, we recommend appending them to `$SPARK_DAEMON_JAVA_OPTS` as shown in the example below. This ensures that all default databricks managed environmental variables are included as well. Example Spark environment variables: `{"SPARK_WORKER_MEMORY": "28000m", "SPARK_LOCAL_DIRS": "/local_disk0"}` or `{"SPARK_DAEMON_JAVA_OPTS": "$SPARK_DAEMON_JAVA_OPTS -Dspark.shuffle.service.enabled=true"}` |
 | `clusters[].ssh_public_keys` | array of string | no | GA |  | SSH public key contents that will be added to each Spark node in this cluster. The corresponding private keys can be used to login with the user name `ubuntu` on port `2200`. Up to 10 keys can be specified. |
-| `configuration` | map of string | no | GA |  | String-String configuration for this pipeline execution. |
+| `configuration` | map of string | no | GA | yes | String-String configuration for this pipeline execution. |
 | `continuous` | boolean | no | GA |  | Whether the pipeline is continuous or triggered. This replaces `trigger`. Deprecated: wrap the pipeline in a continuous job instead, which also lets you take advantage of job-level settings such as performance mode. When the pipeline is started by a continuous job, the job's setting takes precedence and this field is ignored. |
-| `development` | boolean | no | GA |  | Whether the pipeline is in Development mode. Defaults to false. Deprecated: set development mode for each update instead. |
+| `development` | boolean | no | GA | yes | Whether the pipeline is in Development mode. Defaults to false. Deprecated: set development mode for each update instead. |
 | `edition` | string | no | GA |  | Pipeline product edition: `CORE`, `PRO`, or `ADVANCED`. Serverless pipelines require `ADVANCED`. |
 | `environment` | object | no | PUBLIC_PREVIEW |  | [Public Preview] Environment specification for this pipeline used to install dependencies. |
 | `environment.dependencies` | array of string | no | PUBLIC_PREVIEW |  | [Public Preview] List of pip dependencies, as supported by the version of pip in this environment. Each dependency is a pip requirement file line https://pip.pypa.io/en/stable/reference/requirements-file-format/ Allowed dependency could be <requirement specifier>, <archive url/path>, <local project path>(WSFS or Volumes in Databricks), <vcs project url> |
 | `environment.environment_version` | string | no | PUBLIC_PREVIEW |  | [Public Preview] The environment version of the serverless Python environment used to execute customer Python code. Each environment version includes a specific Python version and a curated set of pre-installed libraries with defined versions, providing a stable and reproducible execution environment. Databricks supports a three-year lifecycle for each environment version. For available versions and their included packages, see https://docs.databricks.com/release-notes/serverless/environment-version/ The value should be a string representing the environment version number, for example: `"4"`. |
-| `event_log` | object | no | GA |  | Event log configuration for this pipeline |
-| `event_log.catalog` | string | no | GA |  | The UC catalog the event log is published under. |
-| `event_log.name` | string | no | GA |  | The name the event log is published to in UC. |
-| `event_log.schema` | string | no | GA |  | The UC schema the event log is published under. |
+| `event_log` | object | no | GA | yes | Event log configuration for this pipeline |
+| `event_log.catalog` | string | no | GA | yes | The UC catalog the event log is published under. |
+| `event_log.name` | string | no | GA | yes | The name the event log is published to in UC. |
+| `event_log.schema` | string | no | GA | yes | The UC schema the event log is published under. |
 | `filters` | object | no | GA |  | Filters on which Pipeline packages to include in the deployed graph. |
 | `filters.exclude` | array of string | no | GA |  | Paths to exclude. |
 | `filters.include` | array of string | no | GA |  | Paths to include. |
@@ -690,8 +690,8 @@ Generated from `databricks bundle schema`, CLI v1.31.0. Do not edit between the 
 | `libraries` | array of object | no | GA |  | Libraries or code needed by this deployment. |
 | `libraries[].file` | object | no | GA |  | The path to a file that defines a pipeline and is stored in the Databricks Repos. |
 | `libraries[].file.path` | string | no | GA | yes | The absolute path of the source code. |
-| `libraries[].glob` | object | no | PUBLIC_PREVIEW |  | [Public Preview] The unified field to include source codes. Each entry can be a notebook path, a file path, or a folder path that ends `/**`. This field cannot be used together with `notebook` or `file`. |
-| `libraries[].glob.include` | string | no | PUBLIC_PREVIEW |  | [Public Preview] The source code to include for pipelines |
+| `libraries[].glob` | object | no | PUBLIC_PREVIEW | yes | [Public Preview] The unified field to include source codes. Each entry can be a notebook path, a file path, or a folder path that ends `/**`. This field cannot be used together with `notebook` or `file`. |
+| `libraries[].glob.include` | string | no | PUBLIC_PREVIEW | yes | [Public Preview] The source code to include for pipelines |
 | `libraries[].jar` | string | no | PRIVATE_PREVIEW |  | [Private Preview] URI of the jar to be installed. Currently only DBFS is supported. |
 | `libraries[].maven` | object | no | PRIVATE_PREVIEW |  | [Private Preview] Specification of a maven library to be installed. |
 | `libraries[].maven.coordinates` | string | yes | GA |  | Gradle-style maven coordinates. For example: "org.jsoup:jsoup:1.7.2". |
@@ -705,9 +705,9 @@ Generated from `databricks bundle schema`, CLI v1.31.0. Do not edit between the 
 | `lifecycle.depends_on[].resource` | string | yes |  |  | Key of the resource to depend on, as `foo` or `jobs.foo`, or of its grants or permissions, as `schemas.foo.grants`. |
 | `lifecycle.prevent_destroy` | boolean | no |  |  | Lifecycle setting to prevent the resource from being destroyed. |
 | `name` | string | no | GA | yes | Friendly identifier for this pipeline. |
-| `notifications` | array of object | no | GA |  | List of notification settings for this pipeline. |
-| `notifications[].alerts` | array of string | no | GA |  | A list of alerts that trigger the sending of notifications to the configured destinations. The supported alerts are: * `on-update-success`: A pipeline update completes successfully. * `on-update-failure`: Each time a pipeline update fails. * `on-update-fatal-failure`: A pipeline update fails with a non-retryable (fatal) error. * `on-flow-failure`: A single data flow fails. |
-| `notifications[].email_recipients` | array of string | no | GA |  | A list of email addresses notified when a configured alert is triggered. |
+| `notifications` | array of object | no | GA | yes | List of notification settings for this pipeline. |
+| `notifications[].alerts` | array of string | no | GA | yes | A list of alerts that trigger the sending of notifications to the configured destinations. The supported alerts are: * `on-update-success`: A pipeline update completes successfully. * `on-update-failure`: Each time a pipeline update fails. * `on-update-fatal-failure`: A pipeline update fails with a non-retryable (fatal) error. * `on-flow-failure`: A single data flow fails. |
+| `notifications[].email_recipients` | array of string | no | GA | yes | A list of email addresses notified when a configured alert is triggered. |
 | `parameters` | map of string | no | PUBLIC_BETA |  | [Beta] Key/value map of default parameters to use for pipeline execution. Maximum total size: 10k characters (JSON format) |
 | `parent_path` | string | no | PUBLIC_BETA |  | [Beta] Path of the pipeline parent folder in workspace file tree. If absent, the pipeline doesn't have a parent folder. Example: /Workspace/Projects/my_project |
 | `permissions` | array of object | no |  |  | The permissions to apply to this resource. |
@@ -721,15 +721,15 @@ Generated from `databricks bundle schema`, CLI v1.31.0. Do not edit between the 
 | `restart_window.start_hour` | integer | yes | PRIVATE_PREVIEW |  | [Private Preview] An integer between 0 and 23 denoting the start hour for the restart window in the 24-hour day. Continuous pipeline restart is triggered only within a five-hour window starting at this hour. |
 | `restart_window.time_zone_id` | string | no | PRIVATE_PREVIEW |  | [Private Preview] Time zone id of restart window. See https://docs.databricks.com/sql/language-manual/sql-ref-syntax-aux-conf-mgmt-set-timezone.html for details. If not specified, UTC will be used. |
 | `root_path` | string | no | PUBLIC_PREVIEW |  | [Public Preview] Root path for this pipeline. This is used as the root directory when editing the pipeline in the Databricks user interface and it is added to sys.path when executing Python sources during pipeline execution. |
-| `run_as` | object | no | GA |  | The user or service principal that the pipeline runs as. If not specified, the pipeline runs as the user who created the pipeline. |
+| `run_as` | object | no | GA | yes | The user or service principal that the pipeline runs as. If not specified, the pipeline runs as the user who created the pipeline. |
 | `run_as.group_name` | string | no | PRIVATE_PREVIEW |  | [Private Preview] Group name of an account group assigned to the workspace. When set, the pipeline runs as the group and the group's permissions are used for data access. Setting this field requires being a member of the group, or having the `Assume` permission on the group. |
-| `run_as.service_principal_name` | string | no | GA |  | Application ID of an active service principal. Setting this field requires the `servicePrincipal/user` role. |
+| `run_as.service_principal_name` | string | no | GA | yes | Application ID of an active service principal. Setting this field requires the `servicePrincipal/user` role. |
 | `run_as.user_name` | string | no | GA |  | The email of an active workspace user. Users can only set this field to their own email. |
 | `schema` | string | no | GA | yes | The default schema (database) where tables are read from or published to. |
 | `serverless` | boolean | no | GA | yes | Whether serverless compute is enabled for this pipeline. Serverless is the recommended compute for new pipelines; set this to `true` to run the pipeline on serverless. For notebook/file pipelines, omitting this field uses classic compute configured through the `clusters` field. When `true`, omit `clusters`; Photon is always enabled. |
 | `serverless_compute_id` | string | no | PRIVATE_PREVIEW |  | [Private Preview] Serverless compute ID specified by the user for serverless pipelines. Use compute_policy_id instead. Only one of these fields may be set. |
 | `storage` | string | no | GA |  | DBFS root directory for storing checkpoints and tables. |
-| `tags` | map of string | no | GA |  | A map of tags associated with the pipeline. These are forwarded to the cluster as cluster tags, and are therefore subject to the same limitations. A maximum of 25 tags can be added to the pipeline. |
+| `tags` | map of string | no | GA | yes | A map of tags associated with the pipeline. These are forwarded to the cluster as cluster tags, and are therefore subject to the same limitations. A maximum of 25 tags can be added to the pipeline. |
 | `target` | string | no | GA |  | Target schema (database) to add tables in this pipeline to. Exactly one of `schema` or `target` must be specified. To publish to Unity Catalog, also specify `catalog`. This legacy field is deprecated for pipeline creation in favor of the `schema` field. |
 | `testing` | object | no | PUBLIC_BETA |  | [Beta] Test configuration for this pipeline. Used only by test-only updates. |
 | `testing.environment` | object | no | PUBLIC_BETA |  | [Beta] Packages that only the tests need. Test-only updates install them in addition to the pipeline's `environment`. Other updates do not. |

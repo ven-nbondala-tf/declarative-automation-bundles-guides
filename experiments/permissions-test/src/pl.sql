@@ -1,0 +1,2 @@
+CREATE MATERIALIZED VIEW dab_permissions_pl
+AS SELECT 1 AS id;

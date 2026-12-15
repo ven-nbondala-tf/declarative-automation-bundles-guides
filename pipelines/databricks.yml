@@ -1,36 +1,30 @@
-# Pipelines: one serverless pipeline that builds a materialized view from a SQL file.
+# Pipelines: one serverless pipeline that builds a materialized view from a SQL file, in a schema that already exists.
 bundle:
   name: dab-pipelines
 
 variables:
   suffix:
-    description: Short unique text added to the pipeline name so test runs do not collide.
+    description: Short unique text added to names so repeated runs do not collide.
     default: demo
   catalog:
-    description: Unity Catalog catalog the pipeline writes to.
-    default: workspace
+    description: Unity Catalog catalog of an existing schema. No default, so a deploy fails if it is missing.
   schema:
-    description: Schema the pipeline writes to.
-    default: default
+    description: Existing Unity Catalog schema the pipeline publishes to. No default, so a deploy fails if it is missing.
 
-resources:
-  pipelines:
-    numbers:
-      name: dab-pipelines-${var.suffix}
-      serverless: true
-      catalog: ${var.catalog}
-      schema: ${var.schema}
-      libraries:
-        - file:
-            path: ./src/numbers.sql
+include:
+  - resources/*.yml
 
-# Keep documentation and test notes out of the workspace upload. They are not needed to run the bundle.
+# Keep documentation and examples out of the workspace upload.
 sync:
   exclude:
     - README.md
+    - REFERENCE.md
     - tested-fields.txt
+    - examples/**
 
 targets:
   dev:
     mode: development
     default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${var.suffix}

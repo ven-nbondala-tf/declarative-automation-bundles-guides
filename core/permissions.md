@@ -40,6 +40,13 @@ Tested for jobs: an entry with `CAN_VIEW` for one principal and another job with
 
 Precedence, from the page: a resource-level entry for a principal overrides the top-level entry for that principal on that resource. Tested: with top-level `CAN_RUN` and then `CAN_MANAGE`, the job that listed the principal with `CAN_VIEW` kept `CAN_VIEW`, and the job without an entry took the top-level level.
 
+### Pipelines (tested)
+The same checks on pipelines, with two test service principals that have no credentials:
+- Per-pipeline `CAN_VIEW` and `CAN_RUN` for another principal appeared on the permissions API as set.
+- Top-level `CAN_VIEW`, `CAN_RUN` and `CAN_MANAGE` landed on a pipeline without its own entry as `CAN_VIEW`, `CAN_RUN` and `CAN_MANAGE`. Unlike jobs, `CAN_RUN` stays `CAN_RUN`.
+- A pipeline that lists the principal itself kept its own level while the top-level level changed.
+- `run_as.service_principal_name` on a pipeline showed that principal as `run_as`; the deploying user stayed creator and `IS_OWNER`.
+
 ## 3. Unity Catalog grants
 Grants on schemas, volumes and catalogs use a `grants` list with `principal` and `privileges` ([resources reference](https://docs.databricks.com/dev-tools/bundles/resources)).
 

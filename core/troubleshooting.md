@@ -55,10 +55,16 @@ A job wrote to a schema that does not exist. The default Python template from `b
 ## Pipelines
 
 ### `Table ... is already managed by pipeline <old-id>. A table can be managed by only one pipeline at a time.`
-Destroy kept the tables of a deleted pipeline, and a new pipeline writes the same table. Run the `ALTER ... SET TBLPROPERTIES('pipelines.pipelineId' = '<new-id>')` from the message, or give each deploy its own schema. See [pipelines](../pipelines/README.md#errors-we-hit).
+Destroy kept the tables of a deleted pipeline, and a new pipeline writes the same table. Run the `ALTER ... SET TBLPROPERTIES('pipelines.pipelineId' = '<new-id>')` from the message, or give each deploy its own schema. See [pipelines](../pipelines/README.md#10-errors-we-hit).
+
+### `[EXPECTATION_VIOLATION.VERBOSITY_ALL] Flow '<table>' failed to meet the expectation.`
+A pipeline table has `ON VIOLATION FAIL UPDATE` and a row broke the rule. Fix the data or relax the expectation. See [pipelines](../pipelines/README.md#10-errors-we-hit).
+
+### `Failed to create a cluster because you've exceeded resource limits: RESOURCE_EXHAUSTED`
+Several serverless pipeline updates ran at once and hit the compute limit of the workspace. Wait for running updates to finish and run again. See [pipelines](../pipelines/README.md#10-errors-we-hit).
 
 ### Destroy says it deletes the tables, and they remain
-With `cascade_on_destroy` omitted the tables are retained. Set it to `true` to delete them or to `false` to retain them with an accurate message. See [pipelines](../pipelines/README.md#errors-we-hit).
+With `cascade_on_destroy` omitted the tables are retained. Set it to `true` to delete them or to `false` to retain them with an accurate message. See [pipelines](../pipelines/README.md#10-errors-we-hit).
 
 ## Existing resources
 
